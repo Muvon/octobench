@@ -1,0 +1,17 @@
+# Codex profile `isoquant`, mounted read-only into codex's home with every other
+# `*.config.toml` here. Codex layers it over its base config only under
+# `codex -p isoquant`, which the codex provider passes for a configs/models.yaml
+# value `isoquant/<model>`; plain model names keep codex's own OpenAI route.
+
+model_provider = "isoquant"
+# Every client runs Isoquant models at "low" (configs/models.yaml).
+model_reasoning_effort = "low"
+
+# Isoquant serves the OpenAI Responses API, the only wire API codex speaks.
+[model_providers.isoquant]
+name = "Isoquant"
+base_url = "https://api.isoquant.ai/v1"
+env_key = "ISOQUANT_API_KEY"
+wire_api = "responses"
+# Zero data retention, as octomind, opencode and pi request it.
+http_headers = { "Isoquant-ZDR" = "required" }

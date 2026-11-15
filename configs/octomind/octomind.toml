@@ -193,7 +193,8 @@ websearch = "brave"
 #     client must lose, because it defeats the benchmark itself.
 #   - No memory-*. Persistent cross-case memory would carry state between cases.
 #
-# KEPT: structural code search (octocode). It is octomind's own exploration
+# KEPT: structural code search (octofs `view` outlines and AST patterns, `symbol`
+# definitions, references and call graph). It is octomind's own exploration
 # capability and no other client ships an equivalent — that difference is part of
 # what the bench compares, not noise to be normalised away. Equalising the
 # PROMPT is what makes clients comparable; equalising their distinctive tooling
@@ -296,7 +297,8 @@ top_k = 10
 #   shell                 → octofs:shell
 #   filesystem-read       → octofs:view, octofs:workdir
 #   filesystem-write      → octofs:text_editor, batch_edit, extract_lines
-#   codesearch-structural → octocode:structural_search, view_signatures
+#   codesearch-structural → octofs:view, octofs:symbol
+#   codesearch-graph      → octofs:symbol
 # `runtime` is deliberately ABSENT: it grants MCP server management and
 # capability activation, i.e. the agent could switch websearch back on.
 # `orchestration` is referenced for ONE tool. `monitor` runs a long-lived command
@@ -312,7 +314,7 @@ top_k = 10
 # delegates to registry specialists and would reach outside the seal, and
 # `schedule` injects deferred messages. Neither is listed, so neither is reachable.
 [roles.mcp]
-server_refs = ["core", "octofs", "octocode", "orchestration"]
+server_refs = ["core", "octofs", "orchestration"]
 allowed_tools = [
   "core:*",
   "octofs:shell",
@@ -321,8 +323,7 @@ allowed_tools = [
   "octofs:text_editor",
   "octofs:batch_edit",
   "octofs:extract_lines",
-  "octocode:structural_search",
-  "octocode:view_signatures",
+  "octofs:symbol",
   "orchestration:monitor",
 ]
 
@@ -423,19 +424,7 @@ type = "builtin"
 timeout_seconds = 30
 tools = []
 
-# octobench: static octocode server — overrides the tap capability launch args.
-# --no-git skips git-based optimizations (root-owned /testbed trips ownership
-# checks in containers); with octocode >= 0.18 mcp_index defaults to false so
-# startup is inert and view_signatures / structural_search serve AST-side.
-[[mcp.servers]]
-name = "octocode"
-type = "stdio"
-command = "octocode"
-args = ["mcp", "--path=.", "--no-git"]
-timeout_seconds = 30
-tools = []
-
-# octobench: octofs serves the `shell` and `filesystem-*` capabilities the
+# octobench: octofs serves the `shell`, `filesystem-*` and `codesearch-*` capabilities the
 # clean-bench `developer` role references. Tap agents get this server from the
 # capability files; a config-local role must declare it itself.
 [[mcp.servers]]

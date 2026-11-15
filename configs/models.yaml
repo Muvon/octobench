@@ -444,11 +444,13 @@ models:
       output: 0.37
     # No reasoning_effort key: opencode has no wiring for it. All clients run at
     # "low": octolib floors octomind's bench default (medium) to it, opencode
-    # pins it in configs/opencode/opencode.json, pi takes it from the suffix below.
+    # pins it in configs/opencode/opencode.json, pi takes it from the suffix below,
+    # codex from its profile configs/codex/isoquant.config.toml.
     providers:
       octomind: isoquant:deepseek-v4.1-flash-1017-fast
       opencode: isoquant/deepseek-v4.1-flash-1017-fast
       pi: isoquant/deepseek-v4.1-flash-1017-fast:low
+      codex: isoquant/deepseek-v4.1-flash-1017-fast
 
   deepseek-chat:
     pricing:

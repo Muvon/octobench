@@ -85,7 +85,7 @@ export OCTOBENCH_CONTEXT_WINDOW=300000
 # the other client's run.
 export OCTOBENCH_DOCKER_MEMORY=24g
 export OCTOBENCH_JUDGE_MODELS="${OCTOBENCH_JUDGE_MODELS:-openrouter:thinkingmachines/inkling-small,openrouter:minimax/minimax-m3,openrouter:deepseek/deepseek-v4-flash-0731}"
-# octomind: the bench role from configs/octomind/octomind.toml (core+octofs+octocode).
+# octomind: the bench role from configs/octomind/octomind.toml (core+octofs+orchestration).
 # Anything else resolves to the tap agent developer:general, whose capabilities
 # include websearch and knowledge and whose prompt orders it to mirror the
 # upstream merged PR — on a bench harvested from merged PRs that is the answer key.
@@ -129,6 +129,15 @@ if [ -n "$OR_ERR" ]; then
 fi
 grep -q "^  $MODEL:" configs/models.yaml || { echo "FATAL: '$MODEL' is not in configs/models.yaml" >&2; exit 2; }
 [ -d "$HOME/.cache/octobench/models" ] || echo "WARNING: no warmed model cache — run scripts/prepare_caches.sh (sealed runs cannot fetch it)" >&2
+if [ "$CLIENT" = codex ]; then
+  # Profiles route `<profile>/<model>` values (configs/models.yaml) to their provider.
+  export CODEX_PROFILES_DIR="${CODEX_PROFILES_DIR:-$REPO/configs/codex}"
+  CODEX_MODEL=$(.venv/bin/python -c 'import sys, yaml; print(yaml.safe_load(open("configs/models.yaml"))["models"][sys.argv[1]]["providers"]["codex"])' "$MODEL")
+  case "$CODEX_MODEL" in
+    */*) [ -f "$CODEX_PROFILES_DIR/${CODEX_MODEL%%/*}.config.toml" ] || {
+      echo "FATAL: codex profile ${CODEX_MODEL%%/*} missing in $CODEX_PROFILES_DIR (model $CODEX_MODEL)" >&2; exit 2; } ;;
+  esac
+fi
 if [ "$CLIENT" = opencode ]; then
   [ -f configs/opencode/opencode.json ] || { echo "FATAL: configs/opencode/opencode.json missing (opencode would run unconfigured)" >&2; exit 2; }
   export OPENCODE_CONFIG_JSON="${OPENCODE_CONFIG_JSON:-$REPO/configs/opencode/opencode.json}"

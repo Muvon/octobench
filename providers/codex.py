@@ -41,6 +41,10 @@ class CodexProvider(Provider):
         ws = executor.container_workspace()
         out_name = f"_provider_output_{session_name}.txt"
         output_file = f"{ws}/{out_name}"
+        # `<profile>/<model>` (configs/models.yaml) runs the model under the codex
+        # profile configs/codex/<profile>.config.toml, which names its provider and
+        # settings; a plain model name keeps codex's default route.
+        profile, _, model = provider_model.rpartition("/")
         # Index at which `-c` overrides are spliced in: they must follow the
         # subcommand (and its session-id positional) to bind to it.
         opts_at = 4 if resume_session_id else 2
@@ -53,7 +57,7 @@ class CodexProvider(Provider):
                 resume_session_id,
                 "--json",
                 "-m",
-                provider_model,
+                model,
                 # `resume` takes neither -C nor -s. The executor already runs it
                 # with the workspace as cwd; the sandbox mode has to come in as
                 # the config key -s would have set (same value as turn 1).
@@ -70,7 +74,7 @@ class CodexProvider(Provider):
                 "exec",
                 "--json",
                 "-m",
-                provider_model,
+                model,
                 "-C",
                 ws,
                 # danger-full-access (not workspace-write): codex's sandboxed modes wrap
@@ -89,15 +93,25 @@ class CodexProvider(Provider):
         overrides = [
             "-c",
             f"model_context_window={os.environ['OCTOBENCH_CONTEXT_WINDOW']}",
+            # No client may search the web (claude drops WebSearch/WebFetch,
+            # opencode denies them). Codex offers its hosted `web_search` tool by
+            # default, and the ChatGPT login loads app connectors, one of them an
+            # internet search through chatgpt.com, which the network seal allows.
+            "-c",
+            'web_search="disabled"',
+            "-c",
+            "features.apps=false",
         ]
-        # Clean-bench mode: same shared prompt as every other client. Codex has no
-        # web tool unless `--search` is passed, which it never is here.
+        # Clean-bench mode: same shared prompt as every other client.
         system_prompt = shared_system_prompt()
         if system_prompt:
             overrides.extend(["-c", f"instructions={json.dumps(system_prompt)}"])
         if reasoning_effort:
             overrides.extend(["-c", f"model_reasoning_effort={json.dumps(reasoning_effort)}"])
         cmd[opts_at:opts_at] = overrides
+        # A top-level option: `exec resume` takes no -p of its own.
+        if profile:
+            cmd[1:1] = ["-p", profile]
 
         self._turn_number += 1
         start = time.time()

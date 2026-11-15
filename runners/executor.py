@@ -536,6 +536,12 @@ class DockerExecutor(Executor):
         _cb = os.environ.get("CODEX_BIN")
         if _cb and Path(_cb).exists():
             mounts += ["-v", f"{Path(_cb).resolve()}:/usr/local/bin/codex:ro"]
+        # octobench: codex profiles (configs/codex/<name>.config.toml), each mounted
+        # into CODEX_HOME, where `codex -p <name>` looks for it.
+        _cp = os.environ.get("CODEX_PROFILES_DIR")
+        if _cp:
+            for profile in sorted(Path(_cp).resolve().glob("*.config.toml")):
+                mounts += ["-v", f"{profile}:/root/.codex/{profile.name}:ro"]
         # octobench: opencode is not baked into the image — binary and its
         # provider config (custom ollama endpoint) are mounted when set.
         _oc = os.environ.get("OPENCODE_BIN")

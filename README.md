@@ -80,8 +80,8 @@ docker build -f docker/Dockerfile.agent -t octobench-agent:latest docker
 python3 -m cli.main run --cases cases --executor docker --image octobench-agent:latest
 ```
 
-The image bundles `octomind`/`octofs`/`octocode` (static musl), `claude`, `codex`
-(npm), plus a Rust toolchain and Python. See `docker/Dockerfile.agent`.
+The image bundles `octomind`/`octofs`/`octobrain` (static musl), `claude`, `codex`
+and `pi` (npm), plus a Rust toolchain and Python. See `docker/Dockerfile.agent`.
 
 ## SWE-bench-Live (real-world dataset)
 Run a real, post-2024 GitHub issue (contamination-resistant) through the same
