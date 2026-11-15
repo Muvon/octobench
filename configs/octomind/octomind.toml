@@ -7,7 +7,7 @@
 #   • Validate config: octomind config --validate
 
 # Configuration version (DO NOT MODIFY - used for automatic upgrades)
-version = 29
+version = 31
 # Requires an octomind built with `reasoning_effort = "none"` support (octolib
 # 0.40 / octomind > 0.54.1): the fold model and the judge role below use it, and
 # older binaries reject the value at config load ("unknown variant `none`").
@@ -24,9 +24,10 @@ version = 29
 log_level = "info"
 
 # Default tag used when no TAG is passed to `octomind run` (and acp/server).
-# Can be a role name (e.g. "developer") or a tap agent (e.g. "octomind:assistant").
-# The built-in tap muvon/octomind-tap ships ready-to-use agents like octomind:assistant.
-default = "assistant:concierge"
+# Can be a role name (e.g. "developer"), a domain ("developer" starts developer:chief)
+# or a tap agent (e.g. "octomind:chief"). The default, assistant:chief, is the global
+# assistant from the built-in tap muvon/octomind-tap; it hands work to the domain agents.
+default = "assistant:chief"
 
 # NOTE (v12): custom_instructions_file_name / custom_constraints_file_name are
 # gone from octomind — it now auto-loads a hardcoded AGENTS.md from the workdir.
@@ -150,7 +151,8 @@ websearch = "brave"
 # Example:
 # [taps]
 # "developer:general" = "ollama:glm-5"
-# "octomind:assistant" = "openai:gpt-4o"
+# "octomind:chief" = "openai:gpt-4o"
+# "developer" = "openai:gpt-4o"   # bare domain: every agent of the domain; an exact tag wins
 # Leave empty to use default model for all tap agents
 [taps]
 
@@ -570,6 +572,9 @@ recall = true
 skills = true
 # Confirm or promote capability selection. Unavailable keeps the cosine result.
 capabilities = true
+# Pick the specialist for a delegated task among the best semantic matches. Unavailable keeps the cosine result.
+# octobench: off (the v31 default). The bench role exposes no `tap` tool, so it never delegates.
+taps = false
 # Demote unneeded summarize packets before a fold. Unavailable keeps lanes.
 compression = true
 # Route supervisor decisions and evolution grading through this model.
