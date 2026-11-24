@@ -22,6 +22,9 @@ from typing import Callable, Dict, List, Optional
 # fetching one, which a sealed container cannot do (neither github nor
 # huggingface is on the egress allowlist). Env vars override for one-off runs.
 DEFAULT_CACHE_ROOT = Path.home() / ".cache" / "octobench"
+# Besydr (octomind's supervisor plugin, started by octomind as `besydr connect`)
+# reads its own config; every container gets this one.
+BESYDR_CONFIG = Path(__file__).resolve().parent.parent / "configs" / "besydr" / "besydr.toml"
 
 AUTH_ENV_KEYS = [
     "ANTHROPIC_API_KEY",
@@ -427,6 +430,8 @@ class DockerExecutor(Executor):
 
     CASE = "/case"
     CFG = "/cfg/octomind.toml"
+    # Its own directory: octomind merges every *.toml beside its config file.
+    BESYDR_CFG = "/besydr/besydr.toml"
 
     def __init__(
         self,
@@ -471,6 +476,7 @@ class DockerExecutor(Executor):
             env_args += ["-e", "RUST_LOG"]
         for k, v in {
             "OCTOMIND_CONFIG_PATH": self.CFG,
+            "BESYDR_CONFIG_PATH": self.BESYDR_CFG,
             "CASE_DIR": self.CASE,
             "WORKDIR": self._workdir,
             "HOME": "/root",
@@ -480,7 +486,7 @@ class DockerExecutor(Executor):
         }.items():
             env_args += ["-e", f"{k}={v}"]
 
-        mounts = ["-v", f"{self._octomind_config}:{self.CFG}:ro"]
+        mounts = ["-v", f"{self._octomind_config}:{self.CFG}:ro", "-v", f"{BESYDR_CONFIG}:{self.BESYDR_CFG}:ro"]
 
         # octobench: client session state, kept on the HOST beside the workspace.
         # Agents write their sessions inside the container, which is fine while a
@@ -494,6 +500,7 @@ class DockerExecutor(Executor):
         state_root = self._ws.parent / "state"
         for sub, dest, env_var in (
             ("octomind", "/octobench-state/octomind", "OCTOMIND_DATA_DIR"),
+            ("besydr", "/octobench-state/besydr", "BESYDR_DATA_DIR"),
             ("opencode", "/root/.local/share/opencode", None),
             ("codex", "/root/.codex/sessions", None),
             ("pi", "/root/.pi/agent/sessions", None),

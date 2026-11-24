@@ -1,0 +1,240 @@
+# Besydr configuration file.
+# Octobench runs: Besydr's default template (besydr config-templates/default.toml)
+# set to what the [supervisor] tables of configs/octomind/octomind.toml (octomind
+# 0.72.0, before the supervisors moved to Besydr) measured and chose: the same
+# models and model settings, authorizer, hindsight and a 4000-token condense
+# trigger. Learning stays on. The executor mounts it at /besydr/besydr.toml.
+# Every key is required: a missing or unknown key is a hard parse error.
+
+# Layout version of this file. Besydr upgrades a file with an older number
+# when it loads it, and refuses a file with a newer one.
+version = 1
+
+# Log level for system messages (none, info, debug)
+# • none: No logging output (cleanest experience)
+# • info: Show important operations and status messages
+# • debug: Show detailed debugging information
+log_level = "info"
+
+# Model Besydr uses for the text it writes: the verify-gate, task resolution,
+# plan, lesson extraction, and everything else it asks a model to write.
+# `octohub:auto` uses the hub key from `octomind login`: Besydr reads it from
+# the `.env` file in octomind's config directory, or from OCTOHUB_API_KEY in
+# the environment or in the `.env` file in Besydr's config directory. To use
+# your own provider instead, change `name` below to a model of that provider
+# with its key variable, for example `ollama:<model>`. The decision model
+# below lists more providers.
+[model]
+# Provider-qualified model identifier.
+name = "isoquant:deepseek-v4.1-flash-1017-fast"
+# Reasoning effort hint for thinking-capable models.
+# Valid values: "none", "low", "medium", "high", "xhigh", "max".
+# octobench: none, as before. At "low" (gold21, 2026-11-06) each gate call took
+# ~46 s and ~6.3k reasoning tokens, and in 26 one-shot runs no gate verdict
+# changed an outcome.
+reasoning_effort = "none"
+# Maximum output tokens (0 = provider default/unlimited where supported).
+# octobench: the gate's checklist and evidence protocol needs room.
+max_tokens = 32000
+# Retry count and exponential-backoff base delay.
+# octobench: 3. 2026-11-04 GOLD r1 lost two verifier calls to provider errors at
+# 1 retry, and those turns ended unchecked.
+max_retries = 3
+retry_timeout = 30
+# Total deadline for one HTTP or WebSocket request attempt; 0 disables it.
+# octobench: 120 s total and a 30 s silent-stream limit. Without them one stalled
+# DeepSeek stream blocked a verdict for minutes (gap6-fix1 nushell waited 364 s
+# for two gate calls); gate calls measured 3-28 s at reasoning none.
+request_timeout_seconds = 120
+# SSE/WebSocket response inactivity limit; 0 disables it. Does not extend the total deadline.
+stream_timeout_seconds = 30
+# Persistent WebSocket for octohub/chatgpt requests ("http" opts out); other providers ignore it.
+request_transport = "websocket"
+
+# Calibrated decisions: one attempt, 5 s timeout, no retries.
+# A model is required. Supervisor decisions fail closed on unavailable
+# answers; writing remains on the model above.
+# Same keys as the model above: the hub key from `octomind login` or
+# OCTOHUB_API_KEY for `octohub:auto`; or an own provider, for example
+# `typesafe:jev-latest` with TYPESAFE_API_KEY, `cloudflare:typesafe/jev` with
+# CLOUDFLARE_API_KEY and CLOUDFLARE_ACCOUNT_ID, or `ollama:<model>`.
+[decision]
+model = "typesafe:jev-latest"
+# Ask this model whether each recalled project lesson bears on the request,
+# and leave out those that do not: one extra decision call per request.
+# Unavailable keeps candidates.
+recall = true
+
+# How the agent reaches Besydr when it is started without a transport option.
+[server]
+# Path of the local socket. Empty means besydr.sock in the data directory.
+socket = ""
+# Minutes with no open connection and no background work before the server
+# exits on its own. 0 keeps it running until it is stopped.
+idle_exit_minutes = 60
+
+# What Besydr keeps of the sessions it has seen.
+[sessions]
+# Minutes without an event before a session that has not reported its end
+# counts as ended: its lessons are extracted and the server frees the memory
+# it holds. 0 turns this off.
+idle_extract_minutes = 30
+# Days a saved session, with its transcript, is kept after its last event.
+# 0 deletes it once the session has ended and its lessons are extracted.
+retention_days = 7
+
+# Licence text for this install. Empty means none.
+[licence]
+key = ""
+
+# Install new Besydr releases by itself. Besydr checks cdn.besydr.com once a
+# day; the request carries only its version. A release is installed only when
+# the licence includes it.
+# octobench: off. The binary is pinned in the image and the container is sealed.
+[update]
+auto = false
+
+# Settings for `besydr instance`, which runs this install as a team's server.
+# It needs a Team licence activated on this machine.
+[instance]
+# Address and port the team server listens on.
+listen = "127.0.0.1:7870"
+# PEM files of the HTTPS certificate chain and its private key. Both empty
+# serves plain HTTP, which is allowed only on a loopback address, for example
+# behind a proxy on the same machine that serves HTTPS.
+tls_cert = ""
+tls_key = ""
+
+# Teams this install belongs to, one [[teams]] table each. A session in one of
+# a team's repositories reads the team's lessons and rules and sends the team
+# server its project facts and work memos. The admin issues the key.
+#
+# [[teams]]
+# name = "acme"
+# url = "https://besydr.acme.example:7870"
+# key = "bsk_..."
+# remotes = ["git@github.com:acme/api.git"]
+# # Optional: folders whose sessions use the team when the remote is not listed.
+# folders = ["~/work/acme"]
+
+# ═══════════════════════════════════════════════════════════════════════
+# LEARNING - lessons and orientation memory
+# Extracts generalizable lessons from conversations and injects relevant
+# ones into future sessions. Separate from memory — learning is narrower
+# and structured: actionable facts scored by confidence.
+# Storage: learning/{project}/{role}/ — project-scoped, role-filtered.
+# ═══════════════════════════════════════════════════════════════════════
+
+[learning]
+# Enable the learning system (lessons + orientation memory, distill + recall)
+enabled = true
+
+[learning.evolution]
+# Write rules from the lessons and try each one on part of the sessions; a
+# rule is kept only when the completion check passes more often with it.
+# false turns every generated rule off: the rule kill switch.
+enabled = true
+# Promotion is counterfactual: a trial randomizes each session into control
+# (trigger observed, artifact not applied) or treatment (artifact applied), so
+# both arms run concurrently on the same population; both are scored by the
+# execution-verified verify-gate verdict and API calls. A decision needs a
+# posterior difference beyond 2.5 standard deviations; with these defaults a
+# behavior with no real effect is promoted in under 5% of trials.
+# Verdicts required in each arm before the arms are compared.
+min_samples = 10
+# Smallest pass-rate gain worth promoting; also the non-inferiority bound a
+# cheaper behavior must hold.
+noise_margin = 0.15
+# Relative API-call increase tolerated for a negligible gain; also the saving
+# that promotes a behavior whose pass rate stays within the noise margin.
+cost_allowance = 0.10
+# Extra relative API-call increase allowed per unit of pass-rate gain.
+cost_per_gain = 2.0
+# Live uses after which an undecided trial retires as inconclusive.
+max_trial_uses = 40
+
+# Verify-gate: on self-reported `done`, run a checklist before accepting.
+# The free deterministic pre-gate (state changed but no successful check ran
+# since the change) and goal recitation are always on; detector thresholds
+# (loop / no-progress) are fixed constants.
+[gate]
+enabled = true
+# Offer one nonblocking evidence advisory per genuine user turn, then re-gate.
+unsettled_advisory = true
+
+# Check role + user intent after native pre-call guards. Allow when uncertain.
+# Uses the model above; only independently confirmed conflicts block.
+# Permanent learned guards remain controlled by learning.evolution.enabled.
+[authorizer]
+# octobench: off, as before.
+enabled = false
+
+# hindsight: a local, calibrated verifier (octolib::hindsight, ONNX on CPU)
+# that reads the turn's event trace when the agent hands back and predicts
+# whether the user's next turn will be a correction, and of which class
+# (not_done, unrequested, rule_violation, ...). Observe-only: the scores are
+# logged, tallied in /info and appended to hindsight.jsonl in the data
+# directory next to the verify-gate verdict.
+# `model` is a Hugging Face repo (files under onnx/; HF_TOKEN for a private
+# one) or a local directory holding the export.
+[hindsight]
+# octobench: off, as before.
+enabled = false
+model = "muvon/hindsight"
+
+# advise: on a loop or recovery alarm the steer note can carry content. One
+# call to the model above reads the request, the last tool receipts and
+# any stuck-keyed experience records and answers with a short observation that
+# points at a receipt (`#N`), or skips — never a command, never code. One in
+# four eligible alarms gets the plain note instead (control arm), and every
+# note is logged to advise.jsonl in the data directory with the gate verdict
+# that followed, so the trigger can later be fit on whether advice helped.
+[advise]
+enabled = true
+
+# Adaptive external plan manager. The agent never receives a plan mutation
+# tool; it emits a sparse signal alongside real work and this manager makes one
+# structured decision from the request, agent context, plan, and evidence.
+[plan]
+enabled = true
+
+# Condense: task-aware narrowing of oversized tool outputs. A result whose own
+# output exceeds tokens_threshold becomes a candidate; results under it are kept
+# exactly as returned and never shown to a model. The decision model answers
+# three yes-or-no questions per chunk of a candidate: does it report a failure,
+# does it hold the data the call or the task asks for, does it name a path or
+# line to act on. A chunk with a yes is kept with its neighbours, copied from
+# the ORIGINAL LINES -- never rewritten. All kept -> the result stays in full;
+# none kept -> a deterministic system notice. Runs AFTER any fixed size cap the
+# agent applies to tool output, so it only ever narrows what the agent would
+# actually have received.
+[condense]
+enabled = true
+# Learn a bounded per-session trigger from realized condenser savings. The
+# runtime multiplier starts at 1.0 and stays within 0.5x..2.0x of
+# tokens_threshold. False preserves the fixed threshold exactly.
+adaptive = true
+# Per-result trigger (estimated tokens of that single text result). 0 = off.
+# Keep well below the agent's own size cap: that cap is the ceiling applied
+# first, this is the smart narrowing applied to what survives it.
+# octobench: 4000, as before.
+tokens_threshold = 4000
+
+# Inject: put the section of a project document that fits the current work
+# into the conversation. The documents are the ones that AGENTS.md and
+# CLAUDE.md point to.
+[inject]
+enabled = true
+# How many references deep to follow, starting from AGENTS.md or CLAUDE.md.
+max_depth = 2
+# Most documents kept, and the largest one read, in bytes.
+max_files = 200
+max_file_bytes = 65536
+# A section longer than this many tokens is cut into parts of this size.
+max_unit_tokens = 600
+# Per injection: sections, and tokens including the text around each section.
+max_units_per_injection = 3
+max_tokens_per_injection = 1200
+# Per user turn, and for injected text still in the conversation.
+max_tokens_per_turn = 3000
+max_live_tokens = 12000
