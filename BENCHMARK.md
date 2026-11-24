@@ -175,8 +175,8 @@ Judge mean is diagnostic only; GOLD has no combined Σ final score.
 
 The judge is a **3-model panel**
 (`OCTOBENCH_JUDGE_MODELS`, comma-separated — currently
-thinkingmachines/inkling-small, minimax/minimax-m3 and
-deepseek/deepseek-v4-flash-0731 via OpenRouter): each model judges the same
+thinkingmachines/inkling-2-small, minimax/minimax-m3.1-flash and
+deepseek/deepseek-v4.1-flash-1017 via OpenRouter): each model judges the same
 evidence independently and in parallel, the recorded score/confidence is their
 mean, and per-judge verdicts are kept in the record under `judge.judges` (a
 judge that fails to produce a verdict is excluded from the mean, never zeroed

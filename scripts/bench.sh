@@ -84,7 +84,7 @@ export OCTOBENCH_CONTEXT_WINDOW=300000
 # clients share one host, and an uncapped build can push it into swap and slow
 # the other client's run.
 export OCTOBENCH_DOCKER_MEMORY=24g
-export OCTOBENCH_JUDGE_MODELS="${OCTOBENCH_JUDGE_MODELS:-openrouter:thinkingmachines/inkling-small,openrouter:minimax/minimax-m3,openrouter:deepseek/deepseek-v4-flash-0731}"
+export OCTOBENCH_JUDGE_MODELS="${OCTOBENCH_JUDGE_MODELS:-openrouter:thinkingmachines/inkling-2-small,openrouter:minimax/minimax-m3.1-flash,openrouter:deepseek/deepseek-v4.1-flash-1017}"
 # octomind: the bench role from configs/octomind/octomind.toml (core+octofs+orchestration).
 # Anything else resolves to the tap agent developer:general, whose capabilities
 # include websearch and knowledge and whose prompt orders it to mirror the
