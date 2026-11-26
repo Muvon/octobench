@@ -538,6 +538,11 @@ class DockerExecutor(Executor):
         _fb = os.environ.get("OCTOFS_BIN")
         if _fb and Path(_fb).exists():
             mounts += ["-v", f"{Path(_fb).resolve()}:/usr/local/bin/octofs:ro"]
+        # octobench: same override for besydr, octomind's supervisor runtime, to
+        # compare supervisor builds on one image.
+        _bb = os.environ.get("BESYDR_BIN")
+        if _bb and Path(_bb).exists():
+            mounts += ["-v", f"{Path(_bb).resolve()}:/usr/local/bin/besydr:ro"]
         # octobench: same override for codex (new models can require a newer CLI
         # than the one baked in the image, e.g. gpt-5.6-sol needs >= 0.145.0).
         _cb = os.environ.get("CODEX_BIN")
