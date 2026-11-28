@@ -14,18 +14,16 @@ if TYPE_CHECKING:
 ANSI_ESCAPE_RE = re.compile(r"\x1B[@-_][0-?]*[ -/]*[@-~]")
 
 # Octomind has no tool denylist key. For the same isolation as the other clients,
-# exclude web search, knowledge (which can fetch URLs), and persistent memory.
-# Keep this allowlist in sync with the tap's agents/developer.toml capabilities.
+# exclude web search. Keep this allowlist in sync with the capabilities of the
+# tap's agents/developer/default.toml.
 DEVELOPER_ALLOWED_TOOLS = [
     "core:*",
     "orchestration:*",
-    "agent_*",
     "octofs:shell",
     "octofs:view",
     "octofs:text_edit",
     "octofs:batch_edit",
     "octofs:symbol",
-    "octocode:semantic_search",
 ]
 
 

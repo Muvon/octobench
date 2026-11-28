@@ -8,7 +8,7 @@
 
 # Layout version of this file. Besydr upgrades a file with an older number
 # when it loads it, and refuses a file with a newer one.
-version = 1
+version = 3
 
 # Log level for system messages (none, info, debug)
 # • none: No logging output (cleanest experience)
@@ -64,6 +64,10 @@ model = "typesafe:jev-latest"
 # and leave out those that do not: one extra decision call per request.
 # Unavailable keeps candidates.
 recall = true
+# Ask this model which earlier tool results the task still needs, and guide
+# the compaction summary: one extra decision call per compaction when the
+# results fit in one batch. Unavailable sends nothing.
+compaction = true
 
 # How the agent reaches Besydr when it is started without a transport option.
 [server]
@@ -82,6 +86,14 @@ idle_extract_minutes = 30
 # Days a saved session, with its transcript, is kept after its last event.
 # 0 deletes it once the session has ended and its lessons are extracted.
 retention_days = 7
+
+# What Besydr keeps of its activity record, which `besydr stats` and the
+# record page (`besydr ui`) read.
+[activity]
+# Days each session's events are kept in full. Older events are removed; the
+# daily counts, tokens and costs stay, and so do checks, stopped calls, lesson
+# activity and failures. At least 1.
+timeline_days = 14
 
 # Licence text for this install. Empty means none.
 [licence]
