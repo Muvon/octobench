@@ -1,7 +1,7 @@
 # Default benchmark matrix: each framework run at its out-of-the-box default.
 #   claude    -> `claude -p` with its native model
 #   codex     -> `codex exec` with its native model
-#   octomind  -> `octomind run developer:general` (stock coding agent) via the
+#   octomind  -> `octomind run developer` (stock coding agent) via the
 #                octohub gateway (octohub:minimax)
 # The judge (octomind `judge` role) is the only customization; it does not
 # affect how these frameworks run.

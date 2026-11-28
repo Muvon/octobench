@@ -44,7 +44,6 @@ PROMPT = "Reply with the single word OK and nothing else."
 OCTOMIND_CONFIG = REPO / "configs" / "octomind" / "octomind.toml"
 # The values scripts/bench.sh exports for every bench run; the providers read them.
 BENCH_ENV = {
-    "OCTOBENCH_SYSTEM_PROMPT": str(REPO / "configs" / "common" / "system_prompt.md"),
     "OCTOBENCH_CONTEXT_WINDOW": "300000",
     "OCTOBENCH_DOCKER_MEMORY": "24g",
     "OCTOMIND_AGENT": "developer",

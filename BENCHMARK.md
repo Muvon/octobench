@@ -8,48 +8,27 @@ held-out tests plus an LLM judge.
 
 ## What this benchmark measures
 
-**This benchmark compares CLIENTS, not prompts.** Every client is given the same
-model, the same system prompt, the same tool categories and the same sealed
-environment, so the only thing left varying is the client itself: how it
-implements its file and shell primitives, how it manages and compacts context,
-how its agent loop decides what to do next and when to stop, and how it feeds
-tool results back to the model. That steering is the object under test.
+The benchmark compares coding harnesses as they ship. Each case starts from
+scratch, and we run each client with its shipped system prompt and its own tools
+without tuning the harness for the benchmark. Octomind runs its shipped
+`developer` agent.
 
-Getting there required removing three things that made earlier rounds
-incomparable:
+Clients use the same model, reasoning effort, context window, and container
+memory cap. Every client runs with the network sealed and web search and fetch
+disabled. The bench also excludes persistent memory tools so cases start
+without state from earlier cases.
 
-1. **One shared system prompt.** The single source is
-   `configs/common/system_prompt.md`, distilled from octomind's
-   `developer:general` role — its patterns kept (scope discipline, survey →
-   implement → verify, root-cause-not-symptom, the simplicity ladder, surgical
-   changes, goal-driven verification, the wrap-up format), its client-specific
-   tool names dropped. `scripts/sync_system_prompt.py` writes it into every
-   harness config and `--check` fails on drift, so the four cannot diverge.
-   Previously each client ran its own stock prompt, which was not a fair
-   comparison: `developer:general` explicitly *ordered* the agent to websearch
-   the upstream issue, follow it to the merged pull request, and "mirror its
-   approach and API contracts EXACTLY" — on a bench built from merged PRs, that
-   is an instruction to read the answer key.
-2. **Equal prompts, not equal tooling.** Every client gets files + shell, and
-   each keeps the exploration capabilities it actually ships — octomind retains
-   its structural code search (`structural_search`, `view_signatures`), which no
-   other client has. That difference is part of what the benchmark compares: a
-   client's tooling is the client. Only two things are taken away, because they
-   defeat the benchmark rather than characterise the client — web access (see
-   below) and persistent cross-case memory, which would carry state between
-   cases.
-3. **No route to the answer.** Web search and web fetch are disabled in every
-   client, and github is unreachable from the agent's container. Case `setup.sh`
-   still needs github to check the repo out, so the block is applied *after*
-   setup and before the agent starts. Previously opencode fetched
-   `raw.githubusercontent.com/<repo>/main/<file under test>` in 13 of 49 cases
-   and copied from it verbatim.
+The agent has no route to the merged upstream fix. GitHub is unreachable from
+its container during the run. The case's `setup.sh` still needs GitHub to check
+out the repository, so the network block goes on after setup and before the
+agent starts. In an earlier run, OpenCode fetched
+`raw.githubusercontent.com/<repo>/main/<file under test>` in 13 of 49 cases and
+copied from it verbatim.
 
-Known residuals that cannot be equalized, and should be read as part of the
-client: each client wraps the shared prompt in its own scaffolding (claude
-injects environment info; opencode auto-loads a repo's `AGENTS.md`, which 3 of
-these repos ship), planning primitives differ in kind, and step/turn ceilings
-differ.
+Other differences are part of the harness. Claude adds environment information.
+OpenCode loads the repository's `AGENTS.md` automatically, and three of these
+repositories ship one. Clients also differ in their planning tools and their
+step and turn limits.
 
 ## GOLD — 13 one-shots + 2 long-run sequences
 
@@ -196,14 +175,9 @@ docker build -f docker/Dockerfile.agent -t octobench-agent:latest docker
 # 2. Prove every case fail-to-pass (optional but recommended)
 for c in cases/dev/oneshot/*/*; do scripts/verify_case.sh "$c"; done
 
-# 3. Clean-bench switches — REQUIRED for a cross-client comparison.
-#    Without them each client runs its own prompt, tools and web access, and the
-#    columns are not comparable (see "What this benchmark measures").
-python scripts/sync_system_prompt.py --check     # fails if the four have drifted
-export OCTOBENCH_SYSTEM_PROMPT=configs/common/system_prompt.md  # claude + codex
+# 3. Clean-bench switches for a cross-client comparison
 export OCTOBENCH_SEAL_NETWORK=1                  # github unreachable to the agent
-export OCTOMIND_AGENT=developer                  # shared-prompt role, not developer:general
-# octomind + opencode take the prompt from their configs, which the sync writes.
+export OCTOMIND_AGENT=developer                  # octomind's shipped developer agent
 
 # 4. Run per provider (see run_full_*.sh for the exact wrappers used)
 export OCTOBENCH_JUDGE_MODEL=ollama:minimax-m3

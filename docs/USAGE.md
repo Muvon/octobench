@@ -118,7 +118,6 @@ phase. Before a campaign, prove the current image and prompt/config contract:
 
 ```bash
 .venv/bin/python scripts/bench_selftest.py
-.venv/bin/python scripts/sync_system_prompt.py --check
 .venv/bin/python scripts/seal_probe.py
 ```
 
@@ -127,7 +126,6 @@ One-shot Codex campaign (all discovered one-shot cases):
 ```bash
 OCTOBENCH_SEAL_NETWORK=1 \
 OCTOBENCH_CLEAN_WORKSPACE=1 \
-OCTOBENCH_SYSTEM_PROMPT=configs/common/system_prompt.md \
 .venv/bin/python -m cli.main run \
   --cases cases/dev/oneshot \
   --config configs/run-matrix.cases-codex.yaml \
@@ -141,7 +139,6 @@ One-shot OpenCode on Alibaba GLM 5.2:
 OCTOBENCH_SEAL_NETWORK=1 \
 OCTOBENCH_CLEAN_WORKSPACE=1 \
 OCTOBENCH_ALLOW_HOSTS=token-plan.ap-southeast-1.maas.aliyuncs.com \
-OCTOBENCH_SYSTEM_PROMPT=configs/common/system_prompt.md \
 OPENCODE_BIN=/absolute/path/to/opencode \
 OPENCODE_CONFIG_JSON=configs/opencode/opencode.json \
 .venv/bin/python -m cli.main run \

@@ -6,12 +6,7 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
-from providers.base import (
-    Provider,
-    ProviderRunResult,
-    append_process_timing,
-    shared_system_prompt,
-)
+from providers.base import Provider, ProviderRunResult, append_process_timing
 
 if TYPE_CHECKING:
     from runners.executor import Executor
@@ -143,9 +138,6 @@ class PiProvider(Provider):
         ]
         if os.environ.get("OCTOBENCH_NATIVE_CODE_MODE") == "1":
             cmd += ["-e", "builtin:codemode", "--tools", "+codemode"]
-        system_prompt = shared_system_prompt()
-        if system_prompt:
-            cmd += ["--system-prompt", system_prompt]
         if resume_session_id:
             cmd += ["--session", resume_session_id]
 

@@ -177,7 +177,6 @@ the checked-in model/config pair (no temporary config required):
 OCTOBENCH_SEAL_NETWORK=1 \
 OCTOBENCH_CLEAN_WORKSPACE=1 \
 OCTOBENCH_ALLOW_HOSTS=token-plan.ap-southeast-1.maas.aliyuncs.com \
-OCTOBENCH_SYSTEM_PROMPT=configs/common/system_prompt.md \
 OPENCODE_BIN=/absolute/path/to/opencode \
 OPENCODE_CONFIG_JSON=configs/opencode/opencode.json \
 .venv/bin/python -m cli.longrun run \

@@ -13,6 +13,21 @@ if TYPE_CHECKING:
 
 ANSI_ESCAPE_RE = re.compile(r"\x1B[@-_][0-?]*[ -/]*[@-~]")
 
+# Octomind has no tool denylist key. For the same isolation as the other clients,
+# exclude web search, knowledge (which can fetch URLs), and persistent memory.
+# Keep this allowlist in sync with the tap's agents/developer.toml capabilities.
+DEVELOPER_ALLOWED_TOOLS = [
+    "core:*",
+    "orchestration:*",
+    "agent_*",
+    "octofs:shell",
+    "octofs:view",
+    "octofs:text_edit",
+    "octofs:batch_edit",
+    "octofs:symbol",
+    "octocode:semantic_search",
+]
+
 
 def _clean(text: str) -> str:
     text = ANSI_ESCAPE_RE.sub("", text)
@@ -212,16 +227,8 @@ class OctomindProvider(Provider):
         resume_session_id: Optional[str] = None,
         reasoning_effort: Optional[str] = None,
     ) -> ProviderRunResult:
-        # Run octomind's stock coding agent (`developer:general`) exactly as a real
-        # user would. OCTOMIND_CONFIG_PATH (from the executor: host path or the
-        # container's /cfg/octomind.toml) is the upstream baseline default.toml plus
-        # a `judge` role; the baseline is untouched, so this is a fair, like-for-like
-        # coding run vs `claude -p` / `codex exec`.
-        # Agent tag is task-appropriate: octobench picks octomind's coding agent
-        # (developer:general) for coding cases and its general assistant
-        # (assistant:general) for non-coding tasks (QA / instruction-following),
-        # so we fairly test the framework's best-fit agent per task type.
-        agent_tag = os.environ.get("OCTOMIND_AGENT", "developer:general")
+        # Use the shipped developer agent and its stock prompt for coding runs.
+        agent_tag = os.environ.get("OCTOMIND_AGENT", "developer")
         # OCTOMIND_WORKFLOW switches to octomind's multi-step workflow engine
         # (e.g. `develop`: context -> developer <-> evaluator loop). Workflows
         # take no --model flag; the model binds via a `[taps]` mapping appended
@@ -239,6 +246,8 @@ class OctomindProvider(Provider):
                 "--model",
                 provider_model,
                 "--format=jsonl",
+                "-c",
+                f"mcp.allowed_tools={json.dumps(DEVELOPER_ALLOWED_TOOLS)}",
             ]
             # Multi-turn: resume the named session. --name with an existing
             # session name auto-resumes in octomind, but -r is explicit.

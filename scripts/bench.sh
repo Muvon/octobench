@@ -76,7 +76,6 @@ esac
 # one surfaces immediately as a provider error on case 1.
 
 # ── Clean-bench invariants (cli/main.py refuses to run without them) ────────
-export OCTOBENCH_SYSTEM_PROMPT=configs/common/system_prompt.md
 export OCTOBENCH_SEAL_NETWORK=1
 export OCTOBENCH_CLEAN_WORKSPACE=1
 export OCTOBENCH_CONTEXT_WINDOW=300000
@@ -85,10 +84,9 @@ export OCTOBENCH_CONTEXT_WINDOW=300000
 # the other client's run.
 export OCTOBENCH_DOCKER_MEMORY=24g
 export OCTOBENCH_JUDGE_MODELS="${OCTOBENCH_JUDGE_MODELS:-openrouter:thinkingmachines/inkling-2-small,openrouter:minimax/minimax-m3.1-flash,openrouter:deepseek/deepseek-v4.1-flash-1017}"
-# octomind: the bench role from configs/octomind/octomind.toml (core+octofs+orchestration).
-# Anything else resolves to the tap agent developer:general, whose capabilities
-# include websearch and knowledge and whose prompt orders it to mirror the
-# upstream merged PR — on a bench harvested from merged PRs that is the answer key.
+# Octomind runs its shipped developer agent. providers/octomind.py excludes tools
+# that break isolation with -c mcp.allowed_tools. The workspace guard and sealed
+# network also block web search.
 if [ "$CLIENT" = octomind ]; then export OCTOMIND_AGENT=developer; fi
 
 # Local git mirrors (scripts/build_git_mirrors.sh): containers fetch pinned
@@ -108,7 +106,6 @@ if [ -n "${GITHUB_TOKEN:-}" ]; then
 fi
 
 # ── Preflight ───────────────────────────────────────────────────────────────
-[ -f "$OCTOBENCH_SYSTEM_PROMPT" ] || { echo "FATAL: missing $OCTOBENCH_SYSTEM_PROMPT" >&2; exit 2; }
 # OpenRouter funds the judge panel AND octomind's supervisor/compression seats.
 # An exhausted balance is silent at the call site: the judge stores score 0 and
 # compaction no-ops until the context ceiling kills every remaining turn. One

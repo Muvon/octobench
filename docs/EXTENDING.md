@@ -32,7 +32,7 @@ tags.
 7. For `--executor docker`, add the tool's (pinned, prebuilt) binary to `docker/Dockerfile.agent`.
 
 Octomind-specific:
-- Provider runs octomind's stock coding agent `octomind run developer:general -m <model>`.
+- Provider runs octomind's shipped coding agent `octomind run developer -m <model>`.
 - Judge remains separate, as the Octomind `judge` role (`octomind run judge -m <model>`).
 
 ## Add benchmark model mapping + pricing

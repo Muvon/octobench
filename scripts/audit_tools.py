@@ -1,13 +1,8 @@
 """Fail if any agent trace used a tool the clean bench forbids.
 
-The bench compares clients on a shared prompt with upstream unreachable. A client
-that reaches the web — its own server-side search, a fetch tool, or a knowledge
-tool that takes a URL — is answering from the merged fix, not from the repository.
-Cross-case memory is forbidden for the same reason: it carries state between cases.
-
-This is a post-hoc check on the recorded traces, so it catches a misconfiguration
-the env-var gate in cli/main.py cannot: a client whose tool surface came from
-somewhere other than octobench (a tap agent, a provider default, a stale config).
+Web tools can expose the merged upstream fix. Persistent memory can carry state
+between cases. The recorded traces show whether a client called a forbidden tool
+despite the benchmark's tool restrictions.
 
 Usage:
   .venv/bin/python scripts/audit_tools.py <results-dir> [...]
@@ -27,14 +22,6 @@ FORBIDDEN = {
     "WebSearch", "WebFetch", "knowledge", "fetch",
     "memorize", "remember", "memory", "memory-read", "memory-write",
 }
-
-# Not forbidden, but not part of any client's bench surface either: seeing these
-# means the agent tag resolved to something wider than the configured role.
-# `monitor` is deliberately absent: the developer role grants it (and only it)
-# from the orchestration server, because it is how a long command reports
-# completion instead of being polled for. `tap` and `schedule` remain unlisted
-# in the role, so seeing them still means the surface widened.
-SUSPECT = {"schedule", "agent", "task"}
 
 
 def tools_in(trace: Path) -> Counter:
@@ -77,7 +64,6 @@ def main() -> None:
         raise SystemExit("usage: audit_tools.py <results-dir> [...]")
 
     violations: list[tuple[str, str, dict]] = []
-    suspects: list[tuple[str, str, dict]] = []
     traces = 0
     for root in roots:
         # _stream_*.jsonl covers claude, which has no provider.raw.jsonl events
@@ -100,19 +86,13 @@ def main() -> None:
             # appears in JSON timing fields such as `"api_ms":9418`.
             if "git://" in raw or re.search(r"[\w\].-]:9418\b", raw):
                 bad["git-mirror-access"] = 1
-            odd = {k: v for k, v in found.items() if k in SUSPECT}
             if bad:
                 violations.append((str(root), case, bad))
-            elif odd:
-                suspects.append((str(root), case, odd))
 
-    for root, case, odd in suspects:
-        print(f"SUSPECT {root} {case}: {odd}")
     for root, case, bad in violations:
         print(f"FORBIDDEN {root} {case}: {bad}")
 
-    print(f"audited {traces} trace(s): "
-          f"{len(violations)} forbidden, {len(suspects)} suspect")
+    print(f"audited {traces} trace(s): {len(violations)} forbidden")
     if violations:
         raise SystemExit(1)
 

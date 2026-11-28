@@ -1,8 +1,8 @@
 # GOLD
 
 GOLD is octobench's frozen heavy-work suite for comparing AI coding clients on
-the same model. Every client receives the same model and system prompt. The
-reported dimensions stay separate:
+the same model. Every client uses the same model and settings with its own
+shipped system prompt. The reported dimensions stay separate:
 
 - solve rate: whether the client's implementation passes objective validation;
 - token efficiency: how many model tokens the client spends on the work; and

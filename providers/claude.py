@@ -5,12 +5,7 @@ import os
 import time
 from typing import TYPE_CHECKING, Any, Optional
 
-from providers.base import (
-    Provider,
-    ProviderRunResult,
-    append_process_timing,
-    shared_system_prompt,
-)
+from providers.base import Provider, ProviderRunResult, append_process_timing
 
 if TYPE_CHECKING:
     from runners.executor import Executor
@@ -57,12 +52,9 @@ class ClaudeProvider(Provider):
             provider_model,
             "--dangerously-skip-permissions",
         ]
-        # Clean-bench mode: replace claude's own prompt with the shared one and
-        # drop the web tools, so only the client differs across harnesses.
-        system_prompt = shared_system_prompt()
-        if system_prompt:
-            cmd.extend(["--system-prompt", system_prompt,
-                        "--disallowed-tools", "WebSearch", "WebFetch"])
+        # Keep the merged upstream fix out of reach. Claude searches from the
+        # vendor's servers, beyond the container's network seal.
+        cmd.extend(["--disallowed-tools", "WebSearch", "WebFetch"])
         if resume_session_id:
             cmd.extend(["--resume", resume_session_id])
 

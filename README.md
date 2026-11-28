@@ -194,7 +194,7 @@ Each framework runs **at its out-of-the-box default** — no benchmark-tuned pro
 roles, or configs that would stack the deck:
 - **claude**: `claude -p --model <model> --dangerously-skip-permissions`
 - **codex**: `codex exec -m <model> -s workspace-write`
-- **octomind**: `octomind run developer:general -m <model>` — octomind's stock
+- **octomind**: `octomind run developer -m <model>` — octomind's shipped
   coding agent. Its config (`configs/octomind/octomind.toml`) is the upstream
   octomind baseline (`config-templates/default.toml`) left **untouched** and
   extended with only a `judge` role (see below). The lone deviation is

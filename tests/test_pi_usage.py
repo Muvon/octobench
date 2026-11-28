@@ -1,12 +1,8 @@
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 import unittest
-from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 
 from providers.pi import FAILED_RESPONSE_EXIT_CODE, PiProvider, parse_pi_output
 
@@ -124,12 +120,6 @@ class ParsePiOutputTest(unittest.TestCase):
 
 
 class PiRunTaskTest(unittest.TestCase):
-    def setUp(self) -> None:
-        patcher = patch.dict(os.environ)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        os.environ.pop("OCTOBENCH_SYSTEM_PROMPT", None)
-
     def test_prompt_goes_on_stdin_and_resume_uses_the_session(self) -> None:
         executor = FakeExecutor(stream(assistant("done")))
 
@@ -140,18 +130,6 @@ class PiRunTaskTest(unittest.TestCase):
         self.assertEqual(executor.argv[-4:], ["--model", MODEL, "--session", "sid"])
         self.assertEqual(result.exit_code, 0)
         self.assertEqual(result.stdout, "done")
-
-    def test_shared_system_prompt_replaces_pi_default(self) -> None:
-        with tempfile.TemporaryDirectory() as raw_tmp:
-            prompt_path = Path(raw_tmp) / "prompt.md"
-            prompt_path.write_text("shared rules")
-            os.environ["OCTOBENCH_SYSTEM_PROMPT"] = str(prompt_path)
-            executor = FakeExecutor(stream(assistant("done")))
-
-            run_task(executor)
-
-        index = executor.argv.index("--system-prompt")
-        self.assertEqual(executor.argv[index + 1], "shared rules")
 
     def test_failed_final_response_becomes_a_failed_run(self) -> None:
         executor = FakeExecutor(stream(assistant(stop_reason="error", error="529 overloaded")))

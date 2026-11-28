@@ -221,7 +221,6 @@ Before a campaign, run the repository preflight documented in `USAGE.md`:
 
 ```bash
 .venv/bin/python scripts/bench_selftest.py
-.venv/bin/python scripts/sync_system_prompt.py --check
 .venv/bin/python scripts/seal_probe.py
 ```
 

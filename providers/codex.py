@@ -5,12 +5,7 @@ import os
 import time
 from typing import TYPE_CHECKING, Any, Optional
 
-from providers.base import (
-    Provider,
-    ProviderRunResult,
-    append_process_timing,
-    shared_system_prompt,
-)
+from providers.base import Provider, ProviderRunResult, append_process_timing
 
 if TYPE_CHECKING:
     from runners.executor import Executor
@@ -107,10 +102,6 @@ class CodexProvider(Provider):
         ]
         if os.environ.get("OCTOBENCH_NATIVE_CODE_MODE") == "1":
             overrides.extend(["-c", "features.code_mode=true"])
-        # Clean-bench mode: same shared prompt as every other client.
-        system_prompt = shared_system_prompt()
-        if system_prompt:
-            overrides.extend(["-c", f"instructions={json.dumps(system_prompt)}"])
         if reasoning_effort:
             overrides.extend(["-c", f"model_reasoning_effort={json.dumps(reasoning_effort)}"])
         cmd[opts_at:opts_at] = overrides

@@ -679,12 +679,9 @@ def probe_provider_health(
     return False, " ".join(error.split())[-500:]
 
 
-# Clean-bench invariants. Every campaign that silently violated one of these
-# produced numbers that looked fine and were not comparable: an unsealed agent
-# phase reached the upstream fix, a missing OCTOBENCH_SYSTEM_PROMPT left codex and
-# claude on their stock prompts, and a missing OCTOMIND_AGENT fell back to the tap
-# agent developer:general, whose capabilities include websearch and knowledge.
-# Refuse to start rather than discover it in the traces a day later.
+# Require comparable settings before the agent phase. OCTOMIND_AGENT selects
+# octomind's shipped developer agent. providers/octomind.py excludes tools that
+# break isolation with -c mcp.allowed_tools.
 CLEAN_BENCH_OPT_OUT = "OCTOBENCH_UNSAFE"
 
 
@@ -697,13 +694,6 @@ def enforce_clean_bench(providers: list, verbosity: str) -> None:
     if os.environ.get("OCTOBENCH_SEAL_NETWORK") != "1":
         missing.append(
             "OCTOBENCH_SEAL_NETWORK=1 (agent phase must not reach upstream)")
-    prompt = os.environ.get("OCTOBENCH_SYSTEM_PROMPT")
-    if not prompt:
-        missing.append(
-            "OCTOBENCH_SYSTEM_PROMPT=configs/common/system_prompt.md "
-            "(shared prompt; also gates claude's web-tool denial)")
-    elif not Path(prompt).exists():
-        missing.append(f"OCTOBENCH_SYSTEM_PROMPT points at a missing file: {prompt}")
     if not os.environ.get("OCTOBENCH_CONTEXT_WINDOW"):
         missing.append(
             "OCTOBENCH_CONTEXT_WINDOW=200000 (shared client context window)"
@@ -712,9 +702,7 @@ def enforce_clean_bench(providers: list, verbosity: str) -> None:
         missing.append(
             "OCTOBENCH_DOCKER_MEMORY=16g (same memory cap for every container)")
     if "octomind" in providers and os.environ.get("OCTOMIND_AGENT") != "developer":
-        missing.append(
-            "OCTOMIND_AGENT=developer (without it providers/octomind.py falls back "
-            "to the tap agent developer:general, which has websearch + knowledge)")
+        missing.append("OCTOMIND_AGENT=developer (selects octomind's shipped developer agent)")
     if missing:
         raise SystemExit(
             "octobench: refusing to run — clean-bench invariants unset:\n  - "
