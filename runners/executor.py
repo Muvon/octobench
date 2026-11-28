@@ -570,11 +570,12 @@ class DockerExecutor(Executor):
         # octobench: staged muvon tap mounted over the container tap cache so
         # role edits under test reach fresh containers without publishing.
         # Read-only is safe: octomind's silent `git pull` on it fails and the
-        # staged copy is used as-is.
+        # staged copy is used as-is. Octomind reads taps under OCTOMIND_DATA_DIR,
+        # which the state mounts above point at /octobench-state/octomind.
         _tap = os.environ.get("OCTOMIND_TAP_CACHE") or (DEFAULT_CACHE_ROOT / "tap")
         if _tap and Path(_tap).is_dir():
             mounts += ["-v", f"{Path(_tap).resolve()}:"
-                             "/root/.local/share/octomind/taps/muvon/octomind-tap:ro"]
+                             "/octobench-state/octomind/taps/muvon/octomind-tap:ro"]
         # octolib embedding-model cache, warmed once on the host — mounted
         # read-only so octocode loads models from cache instead of fetching
         # them from HF inside octomind's stdin-init timeout. Legacy path: skip

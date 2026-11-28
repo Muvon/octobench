@@ -7,7 +7,7 @@
 #   • Validate config: octomind config --validate
 
 # Configuration version (DO NOT MODIFY - used for automatic upgrades)
-version = 34
+version = 35
 # Requires an octomind built with `reasoning_effort = "none"` support (octolib
 # 0.40 / octomind > 0.54.1): the fold model and the judge role below use it, and
 # older binaries reject the value at config load ("unknown variant `none`").
@@ -24,10 +24,11 @@ version = 34
 log_level = "info"
 
 # Default tag used when no TAG is passed to `octomind run` (and acp/server).
-# Can be a role name (e.g. "developer"), a domain ("developer" starts developer:chief)
-# or a tap agent (e.g. "octomind:chief"). The default, assistant:chief, is the global
-# assistant from the built-in tap muvon/octomind-tap; it hands work to the domain agents.
-default = "assistant:chief"
+# A tag is a role defined in this config (e.g. "assistant") or an agent of a tap:
+# "developer" (the base agent of a namespace) or "developer:rust" (a variant). A role
+# defined here wins over a tap agent of the same name. The default, "assistant", is the global assistant from the
+# built-in tap (see [registry] tap); it hands work to the other agents.
+default = "assistant"
 
 # NOTE (v12): custom_instructions_file_name / custom_constraints_file_name are
 # gone from octomind — it now auto-loads a hardcoded AGENTS.md from the workdir.
@@ -158,42 +159,16 @@ websearch = "brave"
 # Leave empty to use default model for all tap agents
 [taps]
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# API KEYS AND AUTHENTICATION
-# All API keys are read from environment variables for security
-# Set these environment variables before running Octomind:
-#   • OPENROUTER_API_KEY - for OpenRouter (https://openrouter.ai/)
-#   • OPENAI_API_KEY - for OpenAI (https://platform.openai.com/)
-#   • ANTHROPIC_API_KEY - for Anthropic (https://console.anthropic.com/)
-#   • DEEPSEEK_API_KEY - for DeepSeek (https://platform.deepseek.com/)
-#   • GOOGLE_APPLICATION_CREDENTIALS - path to Google Cloud credentials JSON
-#   • AWS_ACCESS_KEY_ID - for Amazon Bedrock
-#   • CLOUDFLARE_API_TOKEN - for Cloudflare Workers AI
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# ROLE CONFIGURATIONS
-# Define custom roles here to override or extend tap-provided agents.
-# Roles defined here take precedence over tap manifests with the same name.
-#
-# The built-in tap (muvon/octomind-tap) already ships production-ready roles:
-#   https://github.com/muvon/octomind-tap
-#
-# Roles inherit the complete [model] profile. Add [roles.model] only for fields
-# that genuinely differ.
-# ═══════════════════════════════════════════════════════════════════════════════
-
-# Example: override the developer role with your own system prompt
-[[roles]]
-name = "assistant"
-system = """
-You are helpful and knowledgeable assistant.
-Working directory: {{CWD}}
-"""
-welcome = "Hello! Ready to code. Working in {{CWD}} (Role: {{ROLE}})"
-
-[roles.mcp]
-server_refs = ["core", "runtime", "filesystem", "agent"]
-allowed_tools = ["core:*", "runtime:*", "filesystem:*", "agent:*"]
+# Agent registry
+[registry]
+# How long a fetched agent manifest is cached before it is checked again, in hours.
+cache_ttl_hours = 24
+# The built-in tap, in `user/repo` form. It is always loaded, after the taps you
+# add with `octomind tap`, and cannot be added or removed with that command.
+tap = "muvon/tap"
+# Branch, tag or commit of the built-in tap to serve. Taps you add yourself
+# follow their default branch.
+ref = "feature/flat-agents"
 
 [[roles]]
 name = "judge"
