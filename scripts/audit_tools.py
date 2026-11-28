@@ -56,6 +56,10 @@ def tools_in(trace: Path) -> Counter:
         part = event.get("part") or {}
         if part.get("tool"):
             found[part["tool"]] += 1
+        if part.get("tool") == "execute":
+            metadata = (part.get("state") or {}).get("metadata") or {}
+            for call in (metadata.get("metadata") or {}).get("toolCalls", []):
+                found[call["tool"]] += 1
         # pi
         if event.get("type") == "tool_execution_start" and event.get("toolName"):
             found[event["toolName"]] += 1

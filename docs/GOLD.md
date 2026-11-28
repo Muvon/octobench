@@ -23,6 +23,30 @@ item linked to its case, is under [docs/gold/results/](gold/results/).
 |---|---|---|
 | codex gpt-6.1-sol | 5 (2026-11-08 – 2026-11-10) | [codex-gpt-6.1-sol.md](gold/results/codex-gpt-6.1-sol.md) |
 | octomind gpt-6.1-sol | 5 (2026-11-08 – 2026-11-10) | [octomind-gpt-6.1-sol.md](gold/results/octomind-gpt-6.1-sol.md) |
+
+## MiniMax M3.1 Flash paired campaign
+
+Each client runs native Code Mode with its own tools. Only Octomind
+configures octofs. The two pairs run sequentially on `dev` so the pairing
+driver can give each client six dedicated cores.
+
+```sh
+ssh dev 'zsh -ic "zsh -s"' <<'SH'
+set -e
+cd /home/box/work/muvon/octobench
+export GOLD_IMAGE=octobench-agent:gold35
+export OCTOBENCH_NATIVE_CODE_MODE=1
+export OCTOBENCH_OPENCODE_BIN="$HOME/.cache/octobench/bin/opencode-2.4.2"
+bash ~/bin/gold_paired.sh gold minimax-m3.1-flash 5 gold-paired-octomind-opencode octomind opencode
+bash ~/bin/gold_paired.sh gold minimax-m3.1-flash 5 gold-paired-codex-pi codex pi
+SH
+```
+
+Five rounds per pair cover all 13 one-shots and both uncapped sequences.
+The image pins Octomind 0.73.2, Codex 0.172.0, and Pi 1.6.1. The dev launcher
+uses OpenCode 2.4.2 for native Code Mode. All four request medium reasoning on OpenRouter.
+Codex uses Responses, and the other three use Chat Completions.
+
 ## Selection and admission
 
 Every item comes from real, merged, human-authored upstream work. The 11

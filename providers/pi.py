@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
@@ -140,6 +141,8 @@ class PiProvider(Provider):
             "--model",
             provider_model,
         ]
+        if os.environ.get("OCTOBENCH_NATIVE_CODE_MODE") == "1":
+            cmd += ["-e", "builtin:codemode", "--tools", "+codemode"]
         system_prompt = shared_system_prompt()
         if system_prompt:
             cmd += ["--system-prompt", system_prompt]

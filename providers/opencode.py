@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -20,6 +21,14 @@ class OpencodeUsage:
     cached_input_tokens: int
     output_tokens: int
     reasoning_tokens: int
+
+    def __sub__(self, previous: OpencodeUsage) -> OpencodeUsage:
+        return OpencodeUsage(
+            input_tokens=self.input_tokens - previous.input_tokens,
+            cached_input_tokens=self.cached_input_tokens - previous.cached_input_tokens,
+            output_tokens=self.output_tokens - previous.output_tokens,
+            reasoning_tokens=self.reasoning_tokens - previous.reasoning_tokens,
+        )
 
     @property
     def total_tokens(self) -> int:
@@ -151,14 +160,44 @@ def parse_opencode_output(stdout: str, resume_session_id: Optional[str]) -> Open
     )
 
 
+def read_opencode_v2_usage(executor: Executor, session_id: str) -> OpencodeUsage:
+    # OpenCode 2 creates its database with mode 0600 as the container's user.
+    command = """
+import json
+import sqlite3
+import sys
+
+with sqlite3.connect("file:/root/.local/share/opencode/opencode.db?mode=ro", uri=True) as db:
+    row = db.execute(
+        '''
+        WITH RECURSIVE tree AS (
+            SELECT * FROM session_v2 WHERE id = ?
+            UNION ALL
+            SELECT session_v2.* FROM session_v2 JOIN tree ON session_v2.parent_id = tree.id
+        )
+        SELECT SUM(tokens_input + tokens_cache_write), SUM(tokens_cache_read),
+               SUM(tokens_output), SUM(tokens_reasoning)
+        FROM tree
+        ''',
+        (sys.argv[1],),
+    ).fetchone()
+if row[0] is None:
+    raise SystemExit(f"OpenCode session not found: {sys.argv[1]}")
+print(json.dumps(row))
+"""
+    result = executor.run(["python3", "-c", command, session_id])
+    if result.exit_code != 0:
+        raise RuntimeError(f"OpenCode 2 usage query failed: {result.stderr.strip()}")
+    return OpencodeUsage(*json.loads(result.stdout))
+
+
 class OpencodeProvider(Provider):
-    """opencode (sst/opencode) via `opencode --pure run` with --auto permission
-    approval and model via -m provider/model. No plugins are configured for the
-    benchmark, so --pure preserves the agent surface while preventing opencode's
-    unrelated first-run plugin install from entering the sealed/scored phase.
-    The --format json event stream carries the final assistant text and trace;
-    canonical request usage comes from OpenCode's session store so task-tool
-    child sessions are included."""
+    """Run OpenCode headlessly with its model selected by -m provider/model.
+
+    V1 uses --pure to skip external plugins. V2 uses a standalone server for
+    native Code Mode. Both read usage from the session store to include child
+    sessions.
+    """
 
     name = "opencode"
 
@@ -174,9 +213,15 @@ class OpencodeProvider(Provider):
     ) -> ProviderRunResult:
         if reasoning_effort is not None:
             raise ValueError("opencode provider has no reasoning_effort wiring")
+        code_mode = os.environ.get("OCTOBENCH_NATIVE_CODE_MODE") == "1"
+        if code_mode:
+            previous_usage = (
+                read_opencode_v2_usage(executor, resume_session_id)
+                if resume_session_id else OpencodeUsage(0, 0, 0, 0)
+            )
         cmd = [
             "opencode",
-            "--pure",
+            "--standalone" if code_mode else "--pure",
             "run",
             "--auto",
             "--format",
@@ -200,19 +245,29 @@ class OpencodeProvider(Provider):
         # `opencode run` waits in its event loop before creating a session.
         call_start_ms = time.time_ns() // 1_000_000
         started_at = time.monotonic()
-        proc = executor.run(cmd, input_text="")
+        if code_mode:
+            proc = executor.run(cmd, env_overrides={
+                "OPENCODE_FLAGS": "full_codemode",
+                "OPENCODE_DISABLE_PROJECT_CONFIG": "1",
+            }, input_text="")
+        else:
+            proc = executor.run(cmd, input_text="")
         call_end_ms = time.time_ns() // 1_000_000
         elapsed_ms = int((time.monotonic() - started_at) * 1000)
 
         parsed = parse_opencode_output(proc.stdout or "", resume_session_id)
         usage: Optional[OpencodeUsage] = None
         if parsed.session_id is not None:
-            usage = read_opencode_usage(
-                executor.opencode_state_host_path() / "opencode.db",
-                parsed.session_id,
-                call_start_ms,
-                call_end_ms,
-            )
+            if code_mode:
+                if proc.exit_code != 124:
+                    usage = read_opencode_v2_usage(executor, parsed.session_id) - previous_usage
+            else:
+                usage = read_opencode_usage(
+                    executor.opencode_state_host_path() / "opencode.db",
+                    parsed.session_id,
+                    call_start_ms,
+                    call_end_ms,
+                )
         elif proc.exit_code == 0:
             raise RuntimeError("OpenCode run did not report a session id")
         # A run that failed before opening a session has no usage to read; the

@@ -44,7 +44,10 @@ class CodexProvider(Provider):
         # `<profile>/<model>` (configs/models.yaml) runs the model under the codex
         # profile configs/codex/<profile>.config.toml, which names its provider and
         # settings; a plain model name keeps codex's default route.
-        profile, _, model = provider_model.rpartition("/")
+        profile, separator, model = provider_model.partition("/")
+        if not separator:
+            model = profile
+            profile = ""
         # Index at which `-c` overrides are spliced in: they must follow the
         # subcommand (and its session-id positional) to bind to it.
         opts_at = 4 if resume_session_id else 2
@@ -102,6 +105,8 @@ class CodexProvider(Provider):
             "-c",
             "features.apps=false",
         ]
+        if os.environ.get("OCTOBENCH_NATIVE_CODE_MODE") == "1":
+            overrides.extend(["-c", "features.code_mode=true"])
         # Clean-bench mode: same shared prompt as every other client.
         system_prompt = shared_system_prompt()
         if system_prompt:

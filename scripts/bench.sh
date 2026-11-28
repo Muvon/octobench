@@ -139,6 +139,9 @@ if [ "$CLIENT" = codex ]; then
   esac
 fi
 if [ "$CLIENT" = opencode ]; then
+  if [ "${OCTOBENCH_NATIVE_CODE_MODE:-}" = 1 ]; then
+    export OPENCODE_BIN="${OCTOBENCH_OPENCODE_BIN:?set OCTOBENCH_OPENCODE_BIN to the pinned OpenCode 2 executable}"
+  fi
   [ -f configs/opencode/opencode.json ] || { echo "FATAL: configs/opencode/opencode.json missing (opencode would run unconfigured)" >&2; exit 2; }
   export OPENCODE_CONFIG_JSON="${OPENCODE_CONFIG_JSON:-$REPO/configs/opencode/opencode.json}"
   if ! .venv/bin/python - "$MODEL" "$OCTOBENCH_CONTEXT_WINDOW" "$OPENCODE_CONFIG_JSON" <<'PYEOF'

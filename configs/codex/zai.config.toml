@@ -1,0 +1,8 @@
+model_provider = "zai"
+model_reasoning_effort = "low"
+
+[model_providers.zai]
+name = "Z.ai"
+base_url = "https://api.z.ai/api/v1"
+env_key = "ZAI_API_KEY"
+wire_api = "responses"

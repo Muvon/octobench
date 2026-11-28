@@ -200,7 +200,7 @@ def test_provider_commands() -> None:
     class Result:
         stdout = ""
         stderr = ""
-        exit_code = 0
+        exit_code = 1
 
     class Executor:
         argv = []

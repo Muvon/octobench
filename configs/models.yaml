@@ -278,6 +278,17 @@ models:
     providers:
       octomind: alibaba:glm-5.2
       opencode: alibaba/glm-5.2
+  glm-5.4:
+    pricing:                     # Z.ai Coding Plan uses quota, with no per-token USD rates
+      input: null
+      cached_input: null
+      output: null
+    providers:
+      octomind: zai:glm-5.4
+      opencode: zai/glm-5.4
+      codex: zai/glm-5.4
+      pi: zai/glm-5.4:medium
+
   glm-5.3:                       # z.ai now proxies all GLM models to 5.3 (2026-08)
     pricing:
       input: 1.40
@@ -370,6 +381,17 @@ models:
       octomind: zai:glm-4.6
 
   # ===================== MiniMax Models =====================
+  minimax-m3.1-flash:
+    pricing:                     # OpenRouter list rates
+      input: 0.15
+      cached_input: 0.015
+      output: 0.60
+    providers:
+      octomind: openrouter:minimax/minimax-m3.1-flash
+      opencode: openrouter/minimax/minimax-m3.1-flash
+      pi: openrouter/minimax/minimax-m3.1-flash:medium
+      codex: openrouter/minimax/minimax-m3.1-flash
+
   minimax-m3:
     pricing:                     # <=512k tier; >512k doubles
       input: 0.30
