@@ -57,6 +57,11 @@ class ClaudeProvider(Provider):
         cmd.extend(["--disallowed-tools", "WebSearch", "WebFetch"])
         if resume_session_id:
             cmd.extend(["--resume", resume_session_id])
+        if os.environ.get("OCTOBENCH_NATIVE_CODE_MODE") == "1":
+            # Headless claude takes the Code Mode opt-in only from --settings;
+            # the same variable in the process environment is ignored.
+            cmd.extend(["--settings", json.dumps(
+                {"env": {"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"}})])
 
         # Authenticate as a real user via the login credentials (Keychain on macOS,
         # mounted ~/.claude/.credentials.json in containers) — NOT an API key. Blank
