@@ -409,6 +409,20 @@ models:
       output: 1.20
     providers:
       octomind: ollama:minimax-m3
+  inkling-2-small:               # thinkingmachines/inkling-2-small, served by Ollama Cloud;
+    pricing:                     # OpenRouter list price reused so $ stays comparable.
+      input: 0.15
+      cached_input: 0.03
+      output: 0.50
+    providers:
+      octomind: ollama:inkling-2-small
+  beam:                          # reflection/beam-1.0-501b-a23b, served by Ollama Cloud;
+    pricing:                     # OpenRouter list price reused so $ stays comparable.
+      input: 0.25
+      cached_input: 0.05
+      output: 1.00
+    providers:
+      octomind: ollama:beam
 
   minimax-m2.7:
     pricing:

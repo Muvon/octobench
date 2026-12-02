@@ -8,7 +8,7 @@
 
 # Layout version of this file. Besydr upgrades a file with an older number
 # when it loads it, and refuses a file with a newer one.
-version = 3
+version = 4
 
 # Log level for system messages (none, info, debug)
 # • none: No logging output (cleanest experience)
@@ -173,6 +173,8 @@ max_trial_uses = 40
 enabled = true
 # Offer one nonblocking evidence advisory per genuine user turn, then re-gate.
 unsettled_advisory = true
+# Maximum unsettled-condition notes per request, including the first. Zero disables them.
+max_unsettled_notes = 1
 
 # Check role + user intent after native pre-call guards. Allow when uncertain.
 # Uses the model above; only independently confirmed conflicts block.
