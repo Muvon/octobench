@@ -203,12 +203,14 @@ def _restore_dependency(
     existed. `restore_failed_dependencies` on the turn record marks it.
     """
     paths_arg = "\n".join(test_paths)
+    # Harness commits are bookkeeping: they skip the repo's own hooks, so a
+    # pre-commit lint rejecting the agent's code cannot abort the sequence.
     script = (
         "set -euo pipefail\n"
         "git add -A\n"
         "git diff --cached --quiet || "
         "git -c user.email=bench@octobench -c user.name=octobench "
-        f"commit -qm 'turn {turn_number} agent checkpoint'\n"
+        f"commit -q --no-verify -m 'turn {turn_number} agent checkpoint'\n"
         f"git remote add origin {repo_url} 2>/dev/null || true\n"
         f"git fetch -q --depth 2 origin {gold_sha}\n"
         'ex=(":(exclude,icase)*changelog*" ":(exclude)*.md")\n'
@@ -220,7 +222,7 @@ def _restore_dependency(
         "if git apply --index /tmp/gold.patch 2>/dev/null \\\n"
         "   || git apply --3way --index /tmp/gold.patch; then\n"
         "  git -c user.email=bench@octobench -c user.name=octobench "
-        f"commit -qm 'turn {turn_number} dependency gold' 2>/dev/null || true\n"
+        f"commit -q --no-verify -m 'turn {turn_number} dependency gold' 2>/dev/null || true\n"
         "else\n"
         "  git reset -q --hard HEAD\n"
         "  grep '^+++ b/' /tmp/gold.patch | sed 's|^+++ b/||' | "
