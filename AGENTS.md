@@ -95,18 +95,15 @@ or publishing anything for it.
 - Before publishing, both audits must be clean: `scripts/audit_tools.py` and
   `scripts/audit_judges.py`. Rejudge short panels with `scripts/rejudge_longrun.py`
   (export `OCTOBENCH_JUDGE_MODELS`, the OpenRouter key and `OCTOMIND_BIN` first).
-- Publish each column with both reports and tick every PROTOCOL.md reporting item:
-
-```bash
-COL='<client> <model>=results-gold-<model>-<client>-r*/*/results.json'
-# The GOLD block is regenerated whole: pass EVERY published column in one call.
-python3 scripts/gold_scorecard.py --suite=gold --markers=GOLD "$COL" ['<other column>=...']
-python3 scripts/gold_rounds_report.py --suite=gold \
-  --out=docs/gold/results/<client>-<model>.md "$COL"                     # per-round record
-```
-
-  Then add the column's row (rounds, image, client and model versions, dates) to
-  the frozen-versions table above the GOLD block in `BENCHMARK.md`.
+- Follow [Storing and updating results](docs/gold/PROTOCOL.md#storing-and-updating-results).
+  Keep reports flat: `docs/gold/results/<client>-<exact-recorded-model>.md`.
+  A new model **adds** a comparison; only a newer completed, audited run of the
+  **same model** can replace its existing comparison. Otherwise leave
+  `BENCHMARK.md` alone. Sol and Astra never overwrite one another.
+- Preview the scorecard without `--markers` first. Pass every compared client
+  from that model’s campaign, not every model ever published. Never use
+  `--markers=GOLD` as a generic destination: it rewrites the whole Sol block.
+  Keep the existing results-index and frozen-versions table formats.
 
 ## Add a Tool
 - Add `providers/<name>.py` implementing `Provider.run_task(...)`.

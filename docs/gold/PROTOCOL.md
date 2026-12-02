@@ -156,23 +156,24 @@ contribute calibration outcomes or efficiency.
   ([route-latency.md](route-latency.md)), next to every time ratio. Long-run
   turns after a gold restoration are reported as assisted.
 
-## Result history
+## Storing and updating results
 
-- A run set is one campaign of compared columns under one image and one
-  scheduling mode, named `<start date>-<mode>` (for example
-  `2026-10-23-paired`). Its per-round records and a scorecard snapshot live in
-  `docs/gold/results/<run set>/`.
-- The newest complete run set is the default: the GOLD block and the
-  frozen-versions table in `BENCHMARK.md` show only that set. Before a new set
-  replaces it, the outgoing GOLD block is saved as
-  `docs/gold/results/<old run set>/scorecard.md`, and `docs/GOLD.md` lists every
-  earlier set with its dates, image and link.
-- Nothing is deleted. Raw result directories keep distinct names per run set
-  (`results-gold-*` for the sequential set, `results-gold-paired-*` for paired
-  sets), and abandoned runs keep an `abandoned-<date>-` prefix.
-- Time ratios are compared only within one paired run set. Solve rate, tokens
-  and cost from an earlier set may be shown next to the current one only as
-  labeled context, never as a column of the current comparison.
+The unit of publication is the **exact benchmark model**; a per-round report belongs to one **client + model**. Read the model and client from the retained result records (one-shot `model`, sequence `benchmark_model`, and `provider`), not from the directory name, image tag, or a nearby report. For example, `gpt-6.2-astra` and `gpt-6.2-sol` are different models. An Astra run cannot update a Sol file or table.
+
+| Incoming evidence | What changes in `BENCHMARK.md` |
+|---|---|
+| First complete, audited run of a different model | **Append** a model section with its own frozen-versions table and GOLD scorecard, using the existing table format. Leave every previously published model intact. |
+| A demonstrably newer, complete, audited run of the **same exact model** | **Replace only that model’s comparison** and its corresponding version rows and reports. Use actual campaign dates, not report-generation time. Do not silently drop a published client or mix rounds from different campaigns to fill a column. |
+| Same run rendered again; older, partial, abandoned, unaudited, ambiguously labeled, or missing records; documentation or layout change | **Do not update the main results.** Keep the raw evidence. If a comparison cannot be reproduced or its identity is uncertain, stop before overwriting anything. |
+
+**Files and publication procedure**
+
+1. Keep each campaign’s raw round outputs distinct. Retain superseded runs and excluded attempts for audit; never use an abandoned run as a published input. A report regeneration is not a new measurement.
+2. Write one flat `docs/gold/results/<client>-<exact-model>.md` per column with `scripts/gold_rounds_report.py`. Use the existing per-round format and the existing results table in `docs/GOLD.md`. Do not create a dated publication directory, alias one model to another filename, or delete another model’s reports. Before superseding a same-model report, ensure its previous published version remains recoverable in Git and its original raw inputs are retained.
+3. Preview `scripts/gold_scorecard.py --suite=gold` **without** `--markers`, passing all compared clients from that model’s single campaign. Verify the model, round coverage, failure classification and audits. State limitations beside the affected metric; do not declare a solve-rate winner from a small observed lead alone. The image tag identifies the runner for reproducibility and belongs in the frozen-versions table, not in the model name.
+4. For an eligible update, target only the matching model’s marker pair. `--markers` rewrites an **entire block**: the existing `GOLD` block belongs to GPT-6.1 Sol, not whichever model ran last. A new model needs its own unique marker pair. Review the diff against the **pre-publication working tree**: no other model’s rows, links, reports or marker contents may disappear or change. Never replace the whole file or discard unrelated staged or unstaged edits.
+
+Compare time ratios only within a paired run set; never combine different models or campaigns to produce a matched-work ratio.
 
 ## Amendments
 
