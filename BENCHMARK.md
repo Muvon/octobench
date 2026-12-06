@@ -175,6 +175,30 @@ Frozen versions per column:
 _Most totals and all-attempt metrics are per-round means (min–max); pooled rates and confidence intervals are labeled. Long-run solve rate gives every sequence equal weight; turn counts are shown separately. Matched work contains only one-shot cases and long-run turns solved by every reported column in the same round. Agent time excludes setup, validation, and judging. Cost, wall time per solve, and burn rate include all attempts. Active share is the union of model, tool, and completed own-job intervals divided by wall time; idle time is the remainder. Own-job wait counts only delivered jobs; stuck-job wait reports launched jobs without a completion. Longest silent gap is the largest contiguous idle interval and includes the count of records at or above five minutes. Codex model intervals run from task start, turn context, or completed tool output through the response's token-usage record; tool intervals pair function/custom-tool calls with outputs by call ID. Waste counts repeat plus filler calls over all tool calls. Tail is provider exit minus the final assistant message. Relative indexes divide each matched item by its across-column median, then take the per-column geometric mean (1.00 is typical); their 95% confidence intervals use 10,000 fixed-seed bootstrap resamples of paired matched item-round observations. With one column, every relative index is 1.00 by definition and becomes meaningful only when another column is added. Zero-valued items are excluded because log(0) is undefined, with exclusion counts reported in the table. Solve-rate confidence intervals are pooled Wilson 95% intervals. The efficiency-only headline is the geometric mean of matched-work relative cost and wall-time indexes; lower is better, and wall time already carries all waiting. Assisted turns remain in the scored totals; the protocol excludes only unscored turns, which ‘count toward neither solve rate nor efficiency.’ Unscored long-run turns are listed separately and excluded from solve, judge, efficiency, and matched-work metrics. Total tokens are fresh input + cache read + output, plus reasoning only where a client reports it separately; Codex output already includes its reasoning tokens. Missing client evidence is UNKNOWN, never zero. Judge mean is diagnostic only and covers one-shots: long-run judge prompts before 2026-10-17 listed changed paths without the diff. The harness efficiency score is the mean over scored runs of compute_efficiency_score (0–100; exponential decay of agent time and cost against the scoring config references); it is diagnostic and absolute, not a comparison. GOLD never merges solve and efficiency._
 <!-- GOLD-ASTRA:END -->
 
+## Aborted full-bench attempts (internal)
+
+Models we tried to run through the full GOLD suite but which failed so badly
+that no publishable column exists. This is a graveyard note for ourselves, not
+a scored column: no scorecard, no rounds report, nothing here is comparable to
+the GOLD tables above. A model lands here when it cannot get a single case
+through validation, so continuing rounds would only burn time.
+
+| Model (backend) | Client | Date | Got through | Why aborted |
+|---|---|---|---|---|
+| `inkling-2-small` (ollama) | octomind | 2026-12-02 | r1: 5/13 one-shots in 3h32m, **0 passed validation** (best final 12.4/100, four 0s); never reached sequences | Emits raw tool-call JSON as its final answer instead of executing tools; repeated `Background fold call failed` stream errors; ~40 min/case. Stopped mid-case-6. |
+| `beam` (ollama) | octomind | 2026-12-02 | r1: 13/13 one-shots in 3h01m, **0 passed validation** (best final 9.86/100); long-run seq 1 turn 1 died instantly | 4/13 provider failures: ollama returns empty responses (`finish_reason=stop`, no content or tool calls); 1 case timeout at 5400s (`cpp_duckdb_parquet_bound_schema`, setup alone 26.6 min); the rest are explicit no-ops/refusals ("I made no code changes", "None of D1–D6 are implemented"). Same empty-response failure killed long-run turn 1. |
+| `minimax-m3.1-flash` (ollama) | octomind | 2026-12-02 | r1: 90 min, never finished case 1 (`rust_cargo_locked_prerelease`); 0 scored cases | No-op time waste: 83 min on case 1 with 93 model requests and 300+ tool calls but a **git-clean workspace — zero file edits** (astra solves the same case in 5.1 min avg); the attempt then died on ollama `503 Server overloaded`. Stopped during case 2 setup. |
+| `mimo-v2.6-flash` (ollama) | octomind | 2026-12-02 | r1: 3/13 one-shots in 90 min, **0 passed validation** (cargo 13.19/100, wasmtime 0.0/100); case 3 unscored | Both scored cases fail the held-out tests (legit misses, ~30 and ~16 min/case); case 3 (`rust_nushell_finally_unwind`) died after 17 min on ollama empty response (`finish_reason=length`, no content or tool calls — context overflow, same failure family as beam/inkling). Stopped during case 4 setup. |
+
+All ran as separate parallel columns (never 1v1), docker executor, image
+`octobench-agent:gold44`, cpuset-locked, octomind 0.76.7. Partial evidence kept
+on the run host: `results-gold-inkling-2-small-octomind-r1/20261202-035022/`,
+`results-gold-beam-octomind-r1/20261202-040522/`,
+`results-gold-minimax-m3.1-flash-ollama-octomind-r1/20261202-074515/`,
+`results-gold-mimo-v2.6-flash-octomind-r1/20261202-074514/`, step logs
+`/tmp/gold-rounds-gold*.log`. If a model is fixed or re-served later, run the
+full protocol from scratch and remove its row here.
+
 ## What a case is
 
 Each case in `cases/dev/oneshot/<language>/<case>/` reconstructs a real merged PR as a

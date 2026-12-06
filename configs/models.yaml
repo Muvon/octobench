@@ -401,6 +401,13 @@ models:
       opencode: openrouter/minimax/minimax-m3.1-flash
       pi: openrouter/minimax/minimax-m3.1-flash:medium
       codex: openrouter/minimax/minimax-m3.1-flash
+  minimax-m3.1-flash-ollama:     # same weights as minimax-m3.1-flash, served by Ollama Cloud;
+    pricing:                     # OpenRouter list rates reused so $ stays comparable.
+      input: 0.15
+      cached_input: 0.015
+      output: 0.60
+    providers:
+      octomind: ollama:minimax-m3.1-flash
 
   minimax-m3:
     pricing:                     # <=512k tier; >512k doubles
@@ -423,6 +430,13 @@ models:
       output: 1.00
     providers:
       octomind: ollama:beam
+  mimo-v2.6-flash:               # xiaomi/mimo-v2.6-flash, served by Ollama Cloud;
+    pricing:                     # OpenRouter list price reused so $ stays comparable.
+      input: 0.14
+      cached_input: 0.0028
+      output: 0.28
+    providers:
+      octomind: ollama:mimo-v2.6-flash
 
   minimax-m2.7:
     pricing:
@@ -481,6 +495,15 @@ models:
     providers:
       octomind: moonshot:kimi-k2-turbo
 
+  # ===================== Qwen (Alibaba) Models =====================
+  qwen4-max-alibaba:             # Alibaba MaaS; probed 200 on 2026-12-02 (rolling tag,
+    pricing:                     # no dated snapshot on the MaaS list). Prepaid token
+      input: 1.425               # plan: OpenRouter Alibaba-endpoint rates reused so $
+      cached_input: 0.07125      # stays comparable (qwen/qwen4-max, ctx 1M).
+      output: 4.275
+    providers:
+      octomind: alibaba:qwen4-max
+
   # ===================== DeepSeek Models =====================
   # deepseek-chat / deepseek-reasoner are aliases of deepseek-v4-flash (non-thinking /
   # thinking) and are deprecated upstream on 2026-07-24 — prefer deepseek-v4-flash.
@@ -507,6 +530,14 @@ models:
       opencode: isoquant/deepseek-v4.1-flash-1017-fast
       pi: isoquant/deepseek-v4.1-flash-1017-fast:low
       codex: isoquant/deepseek-v4.1-flash-1017-fast
+
+  deepseek-v4.1-flash-1017-alibaba:  # same snapshot as -fast, served by Alibaba MaaS;
+    pricing:                     # probed 200 on 2026-12-02. Prepaid token plan:
+      input: 0.18                # OpenRouter Alibaba-endpoint rates reused, base tier
+      cached_input: 0.0036       # (14:00-00:00 UTC off-peak halves them; not used here).
+      output: 0.72
+    providers:
+      octomind: alibaba:deepseek-v4.1-flash-1017
 
   deepseek-chat:
     pricing:
