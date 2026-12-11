@@ -36,6 +36,7 @@ models:
     reasoning_effort: low          # codex's default for this model (models_cache)
     providers:
       codex: gpt-6.2-sol
+      freehand: gpt-6.2-sol
       octomind: chatgpt:gpt-6.2-sol   # ChatGPT sign-in, same plan as the codex login
 
   gpt-6.1-sol:
