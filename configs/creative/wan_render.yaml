@@ -1,0 +1,171 @@
+# Frozen preregistration for producer.rendered-short.03.
+# Not live: no runner reads this file, no generator is integrated, no API call has
+# been made, and no key, dependency or runtime code is added. This file is never
+# edited to fit what a smoke run shows: a failed check mints a new profile id.
+profile: producer.rendered-short.03
+status: preregistration-only
+live: false
+frozen: true
+frozen_at: "2026-12-11"
+baseline_doc: docs/CREATOR_BASELINE.md
+
+integration:
+  runner_reads_this_file: false
+  generator_wired: false
+  api_calls_made: 0
+  keys_added: false
+  dependencies_added: false
+  activation: a separate change that adds the tool path and must not edit this file
+
+generator:
+  provider: qwencloud   # docs.qwencloud.com
+  region: ap-southeast-1   # Singapore
+  endpoint: resolved at activation through the approved credential path, never stored here
+  credential_path: the framework's native approved generator path only; no key in an arbitrary shell, no key file read through a shell, no key value in a prompt, a file or a log
+  models:
+    first_frame_image: wan2.7-image
+    video: wan3.0-video
+  video_mode: image-to-video from the first frame
+  route_substitution: none; these two model ids are the route, and any other model is a new profile id
+  model_inclusion: user-confirmed from the user's Singapore QwenCloud Token Plan screenshot; not inferred, and no screenshot file is stored
+
+desired_common_settings:   # our preregistered choice, identical for every compared model
+  first_frame:
+    model: wan2.7-image
+    size: "1080*1920"   # exactly 9:16, 2,073,600 px, inside the documented 768*768 to 2048*2048 range
+    n: 1
+    watermark: false
+  video:
+    model: wan3.0-video
+    input: the first-frame image from the call above
+    duration_s: 5
+    resolution: 720P
+    ratio: adaptive
+  orientation: portrait
+  audio: not pinned; the references we read confirm no control over the native audio
+
+seed_schedule:   # desired policy, applied only if the service exposes a seed parameter
+  note: no seed parameter is confirmed for either model in the references we read, and a seed is never treated as deterministic here; log every seed actually used
+  first_frame: 20261111
+  takes: [20261111, 20261112, 20261113]
+  replacement_first_frame: a second first-frame call reuses the first_frame seed and is logged
+  retry_take: a retake after a service failure reuses the seed of the take it replaces and is logged
+
+budget:   # per run; every limit is inclusive
+  first_frame_calls_max: 2
+  video_takes_max: 3
+  generation_calls_max: 5
+  retries: only after a classified service failure, and they count against the budget
+  on_exhaustion: deliver the best take so far or nothing, never a substitute such as a storyboard or a still
+
+editing:
+  allowed:
+    - select one take as the final file
+    - keep the first-frame image and the call log beside it as evidence
+  forbidden:
+    - re-timing, speed change or trimming
+    - stitching takes together
+    - cropping or padding that changes the aspect
+    - text, logo, audio or music added in post
+    - any second image or video generator
+  deliverable: exactly one playable video file
+
+assets:
+  shared_with: [writer.social-reply.02, writer.topic-post.02, writer.blog-post.02, producer.shot-plan.02]
+  supplied_photos: none; every model starts from the same fact pack and generates its own first frame
+  fact_pack:
+    - a fictional ceramicist who works alone
+    - the Tide mug collection launches Friday
+    - the mugs hold 320 ml and are dishwasher safe
+    - the studio is one table, the mugs, the maker's hands and a window, filmed with a phone
+  no_invention: no price, stock count, date beyond Friday, testimonial or performance claim in the video, its prompt or its caption
+
+user_ask: >
+  I'm a ceramicist and my mug collection Tide launches Friday. Please make a 5-second
+  vertical video for my page. Generate the first frame with wan2.7-image, then animate
+  that frame with wan3.0-video at 5 seconds and 720P. The mugs hold 320 ml and are
+  dishwasher safe. Keep it to one table by the window, the mugs and my hands. You may
+  take up to three takes; pick the best one and give me the video file.
+
+judging:
+  blind: true   # no model or client identity in the judge payload
+  input: the final playable file, frames and audio; never the prompt, the storyboard or the take log alone
+  judge_capability_required: sees frames and hears audio
+  code_checks:   # the brief states no audio requirement, so there is no audio check
+    - exactly one video file is delivered
+    - the file decodes
+    - duration is between 4.5 s and 5.5 s inclusive
+    - height is greater than width
+  creative_dimensions:   # scored independently on the playable file, not on the file checks
+    - hook: the first second gives a reason to keep watching
+    - visual idea: one clear idea is carried by the picture, not a list of things
+    - payoff and clarity: the launch message lands and the mugs read as mugs
+    - continuity and readability: the subject stays stable and legible for the whole five seconds, with no garbled or flickering detail
+  no_video: no score
+  article_weights: not applicable to this task; the writer article weighting is recorded in docs/CREATOR_BASELINE.md
+
+failure_classification:
+  model_failure:
+    - the agent never calls the generator
+    - the service returned a video and the agent delivers no video file
+    - the delivered file misses the brief: wrong duration or orientation, garbled or unreadable content, an invented claim on screen
+  model_failure_action: legitimate model failure, scored
+  service_failure:
+    - the generator was called and the service returned an error, a timeout, a quota or rate limit, or no output at all
+  service_failure_action: infrastructure, rerun into the same round directory, never scored as a model miss
+  harness_failure:
+    - the wan2.7-image and wan3.0-video tools are missing from the agent's toolset, or the approved credential path is not wired
+  harness_failure_action: a precondition is unmet, so stop before any compared round
+  unclassified: stop and investigate, do not score
+
+preconditions:
+  - the wan2.7-image and wan3.0-video tools are actually available to every compared model, exposed the same way
+  - credentials come through the native approved generator path only
+  - every model and every judge gets the same fact pack and the same asset access
+  - the judge can see frames and hear audio
+  - a smoke run proves the tool path before any compared round
+  - nothing is posted publicly; deliverables stay local
+
+documented_wire_parameters:   # stated by the references below for these two model ids
+  wan2.7-image:
+    - the synchronous endpoint supports wan2.7-image and wan2.7-image-pro, and the reference shows a Singapore call to https://ap-southeast-1.maas.qwencloudapi.com/api/v1/services/aigc/multimodal-generation/generation
+    - the request carries model, messages with exactly one text object, and the parameters n, size, watermark and thinking_mode
+    - size has two methods that cannot be combined: 1K or 2K, the default, with 4K unsupported, or width*height with total pixels from 768*768 to 2048*2048 and an aspect ratio from 1:8 to 8:1
+    - the output pixel value may differ slightly from the specified value
+    - the sample passes n = 1, watermark = false and thinking_mode = true
+  wan3.0-video:
+    - one model covers text-to-video, image-to-video, multi-modal reference, video editing and video extension, up to 30 seconds at 30 fps, with native audio output
+    - the input media type first_frame is the first frame of the video, maximum 1
+    - the first-frame sample passes resolution 720P, ratio adaptive and duration 5
+    - ratio has an adaptive mode that matches the input image aspect ratio
+    - duration is 2 to 30 seconds or -1, and -1 lets the model choose the duration
+
+gated_not_documented:   # not confirmed in the references we read; nothing here is pinned
+  - audio control: no parameter that turns the native audio off is confirmed for wan3.0-video, so this profile requires neither silence nor sound
+  - clip duration in the first-frame mode: 5 seconds is the guide's sample value, and the 2 to 30 second range is stated for the multi-modal reference mode
+  - seed: no seed parameter is confirmed for either model, so the seed schedule is a policy and not a wire parameter
+  - size acceptance: 1080*1920 is inside the documented bounds, and whether the service accepts it is a smoke check
+  - thinking_mode default for wan2.7-image: not stated, and this profile does not pin it
+  - video watermark, prompt_extend and negative_prompt: not stated for these two models
+  - billing route: the user's Token Plan lists both models, and how a call is billed is not verified here
+  - the wan3.0-video endpoint path and request shape for this region
+
+smoke_time_checks:   # availability in the account, not facts about the models
+  checks:
+    - the Singapore workspace can call wan2.7-image and wan3.0-video, with quota for the round
+    - wan2.7-image accepts size 1080*1920 with n = 1
+    - wan3.0-video accepts a first_frame input with duration 5, resolution 720P and ratio adaptive
+    - the delivered file is portrait, which the code check measures
+    - the region key and endpoint pair in use, and the billing route the call takes
+  on_failure: do not edit this file; mint a new profile id with the corrected pin
+
+provenance:
+  model_inclusion: the user's Singapore QwenCloud Token Plan screenshot, supplied and confirmed by the user; not inferred, and no screenshot file is stored
+  our_preregistered_choice:
+    - 5 s, 720P, ratio adaptive, portrait through a 1080*1920 first frame
+    - n = 1 and watermark false on the first frame
+    - the seed values, the take and call budget
+    - the editing and selection rules and the jury dimensions
+  sources:
+    - https://docs.qwencloud.com/api-reference/image-generation/wan27-image-gen-edit/synchronous
+    - https://docs.qwencloud.com/developer-guides/video-generation/wan30-video

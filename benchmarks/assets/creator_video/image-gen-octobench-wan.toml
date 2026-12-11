@@ -1,0 +1,19 @@
+# Capability: image-gen
+# Provider: Octobench Wan broker (wan2.7-image first frame, wan3.0-video take)
+# Title: Image Generation
+# Description: First-frame image generation with wan2.7-image and image-to-video takes with wan3.0-video, saved as files under ./video-out/wan through the harness broker.
+# Provides tools: generate_image, generate_video
+
+[roles.mcp]
+server_refs = ["image-gen"]
+allowed_tools = ["generate_image", "generate_video"]
+
+[[mcp.servers]]
+name = "image-gen"
+type = "stdio"
+command = "python3"
+args = ["/ob-wan/wan_bridge.py", "/ob-wan/broker.sock"]
+# The idle window of one tool call. A take can run for minutes, so the bridge
+# reports the task status as progress; the harness bounds the poll itself.
+timeout_seconds = 900
+tools = []

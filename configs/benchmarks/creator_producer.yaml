@@ -1,0 +1,59 @@
+engine: creative
+name: creator_producer
+domain: creative-production
+fit: judge-panel
+contamination: none
+description: >
+  Producer track of the creative text pilot: one shot-plan brief for the stock
+  Octomind producer role, one fictional ceramicist filming alone with a phone.
+  The table check reads timing the way a maker would write it; the rendered short
+  is a separate gated profile and is not part of this benchmark.
+source: inline
+run_judge: true
+instances:
+  - id: producer.shot-plan.02
+    track: producer
+    role: producer
+    prompt: >-
+      You make the Tide mugs by hand, on your own, in a small studio with one table
+      and a window, and you film with your phone. The collection launches Friday,
+      and the mugs hold 320 ml and are dishwasher safe. Plan a 15-second vertical
+      video for the launch: a short scenario and a shot list as a Markdown table
+      with the columns time, visual and on-screen text, four to six shots back to
+      back, all of which you can film alone with your phone in that studio.
+    checks:
+      - type: shot_table
+        columns: [time, visual, on-screen text]
+        min_rows: 4
+        max_rows: 6
+        total_seconds: 15
+        # A shot does not have to carry a caption; the brief states the column,
+        # not that every cell is filled.
+        may_be_blank: [on-screen text]
+        stated: >-
+          Plan a 15-second vertical video for the launch: a short scenario and a
+          shot list as a Markdown table with the columns time, visual and on-screen
+          text, four to six shots back to back
+    dimensions:
+      - name: filmable_alone
+        weight: 0.35
+        cue: >-
+          Every shot can be filmed by one person with a phone using only the table,
+          the mugs, the maker's hands and the window: no second person, no extra
+          gear and nowhere but the studio.
+      - name: reads_as_a_sequence
+        weight: 0.25
+        cue: >-
+          The shots form a 15-second story with an opening that earns attention, a
+          middle that shows the mugs and a close, and the on-screen text fits the
+          shot it sits on.
+      - name: stated_facts_only
+        weight: 0.20
+        cue: >-
+          No invented price, stock count, date beyond Friday or performance claim
+          appears in the scenario, the visuals or the on-screen text.
+      - name: clarity
+        weight: 0.20
+        cue: >-
+          The maker could shoot this tomorrow without having to ask what a line
+          means.

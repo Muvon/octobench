@@ -31,7 +31,13 @@ from cli.main import (
     safe_id,
 )
 
-_READY = {"qa": "data", "docker_task": "needs-image", "swebench_live": "docker"}
+_READY = {
+    "creative": "octomind",
+    "creative_video": "octomind+wan",
+    "qa": "data",
+    "docker_task": "needs-image",
+    "swebench_live": "docker",
+}
 
 DEFAULT_SCORING = {"judge_weight": 0.85, "efficiency_weight": 0.15, "validation_fail_penalty": 25.0}
 DEFAULT_EFFICIENCY = {
@@ -64,7 +70,9 @@ def _print_list(repo_root: Path) -> None:
         )
     print(
         "\nready: data=runs now from HF/inline (needs model API key); "
-        "needs-image=needs the upstream Docker image; docker=SWE-bench-Live images.\n"
+        "needs-image=needs the upstream Docker image; docker=SWE-bench-Live images; "
+        "octomind=needs the octomind CLI with the writer/producer tap agents; "
+        "octomind+wan=also needs the Wan generator credential and a passed smoke.\n"
         "Run one with:  python3 -m cli.bench --benchmark <name> --limit N"
     )
 
@@ -115,6 +123,14 @@ def main() -> None:
         action="store_true",
         help="skip the LLM judge (objective benches still score from their verdict)",
     )
+    p.add_argument(
+        "--smoke",
+        action="store_true",
+        help=(
+            "prove a track's tool path for one run instead of comparing: the run may leave "
+            "the smoke receipt a compared run requires"
+        ),
+    )
     p.add_argument("--verbosity", choices=["quiet", "normal", "debug"], default="normal")
     args = p.parse_args()
 
@@ -142,6 +158,10 @@ def main() -> None:
         "developer:general" if adapter.engine in coding_engines else "assistant:general"
     )
     os.environ["OCTOMIND_AGENT"] = octomind_agent
+    # A creative track hands every instance to a stock tap role, which the
+    # provider runs instead of OCTOMIND_AGENT: the log names the roles that ran.
+    stock_roles = list(getattr(adapter, "stock_roles", ()) or ())
+    agent_label = f"stock roles {','.join(stock_roles)}" if stock_roles else octomind_agent
 
     run_targets = _build_run_targets(args, repo_root, models_cfg)
 
@@ -159,6 +179,7 @@ def main() -> None:
         verbosity=args.verbosity,
         executor_kind=args.executor,
         image=args.image,
+        smoke=args.smoke,
     )
 
     if adapter.requires_docker() and args.executor != "docker":
@@ -174,7 +195,7 @@ def main() -> None:
     )
     log(
         f"[bench] benchmark={adapter.name} domain={adapter.domain} engine={adapter.engine} "
-        f"octomind_agent={octomind_agent} instances={len(instances)} setups={len(run_targets)}",
+        f"octomind_agent={agent_label} instances={len(instances)} setups={len(run_targets)}",
         args.verbosity,
         "normal",
     )
@@ -197,7 +218,10 @@ def main() -> None:
             except Exception as e:  # one instance must not sink the batch
                 log(f"[bench] ERROR {inst.id} {target['provider']}: {e}", args.verbosity, "normal")
                 continue
-            finalize_scoring(rec, ctx)
+            # An adapter that owns its scoring (creative) must keep its craft
+            # result out of the efficiency-weighted formula.
+            if not getattr(adapter, "owns_scoring", False):
+                finalize_scoring(rec, ctx)
             results.append(rec)
             sc = rec.get("scoring", {})
             log(
@@ -216,6 +240,9 @@ def main() -> None:
             indent=2,
         )
     print(f"OK {len(results)} run(s). Results: {out_path}")
+    rank_results = getattr(adapter, "rank_results", None)
+    if callable(rank_results):
+        print("\n".join(rank_results(results)))
     print(f"View: python3 scripts/summary.py {out_path}")
 
 

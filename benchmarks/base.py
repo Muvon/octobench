@@ -11,7 +11,7 @@ import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from runners.executor import DockerExecutor, Executor, HostExecutor
 from scoring.aggregate import TOKEN_SEMANTICS, compute_efficiency_score, compute_final_score
@@ -44,6 +44,9 @@ class RunContext:
     verbosity: str = "normal"
     executor_kind: str = "host"       # host | docker
     image: str = "octobench-agent:latest"
+    #: A smoke run proves a track's tool path and may leave a receipt; a
+    #: compared run is not one and must find that receipt first.
+    smoke: bool = False
 
     @property
     def repo_config(self) -> Path:
@@ -101,13 +104,24 @@ def make_executor(
     case_dir: Path,
     case_id: str,
     provider_name: str,
+    extra_mounts: Optional[Sequence[Tuple[str, str, str]]] = None,
 ) -> Executor:
-    """Per-run executor: local subprocesses (host) or a fresh container (docker)."""
+    """Per-run executor: local subprocesses (host) or a fresh container (docker).
+
+    `extra_mounts` is a list of (host path, container path, mode) for per-run
+    assets a container needs and nothing else does. The host executor has no
+    container to mount into, so asking for one is an error rather than a mount
+    that silently does not exist.
+    """
     if ctx.executor_kind == "docker":
         name = (
             f"ob-{_safe_id(case_id)[:22]}-{provider_name[:8]}-{int(time.time() * 1000)}"
         )
-        return DockerExecutor(ctx.image, workspace, case_dir, ctx.repo_config, name)
+        return DockerExecutor(
+            ctx.image, workspace, case_dir, ctx.repo_config, name, extra_mounts=extra_mounts
+        )
+    if extra_mounts:
+        raise RuntimeError("the host executor cannot take container mounts")
     return HostExecutor(workspace, case_dir, ctx.repo_config)
 
 

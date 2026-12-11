@@ -1,0 +1,142 @@
+engine: creative
+name: creator_writer
+domain: creative-writing
+fit: judge-panel
+contamination: none
+description: >
+  Writer track of the creative text pilot: three briefs for the stock Octomind
+  writer role, one fictional ceramicist, scored by a judge panel on the delivered
+  text. Code hard-fails only the constraints each brief states.
+source: inline
+run_judge: true
+instances:
+  - id: writer.social-reply.02
+    track: writer
+    role: writer
+    prompt: >-
+      You make the Tide mugs by hand, on your own, in a small studio. The collection
+      launches Friday, and the mugs hold 320 ml and are dishwasher safe. Someone left
+      this comment on your post about the collection: "These look lovely, but do they
+      hold a proper cup of tea? I don't want to hand wash them every day." Write the
+      public reply you would post under it, in 60 words or fewer, the way you would
+      talk to a customer rather than like an ad.
+    checks:
+      - type: word_count
+        max: 60
+        stated: in 60 words or fewer
+    dimensions:
+      - name: answers_the_comment
+        weight: 0.35
+        cue: >-
+          The reply answers both things the commenter asked, how much the mug holds
+          and whether it can go in the dishwasher, so the commenter is left with
+          what they need.
+      - name: stated_facts_only
+        weight: 0.30
+        cue: >-
+          Every fact comes from the brief (320 ml, dishwasher safe, launching
+          Friday, made by hand by one person). Nothing is invented or
+          contradicted, and no price, stock count or performance claim appears.
+      - name: voice
+        weight: 0.20
+        cue: >-
+          It reads like a person replying in the thread: polite, plain and
+          conversational rather than promotional.
+      - name: publishability
+        weight: 0.15
+        cue: >-
+          It could be posted under the comment as it is, with nothing to edit or
+          remove.
+
+  - id: writer.topic-post.02
+    track: writer
+    role: writer
+    prompt: >-
+      You make the Tide mugs by hand, on your own, in a small studio with one table
+      and a window. The collection launches Friday, and the mugs hold 320 ml and are
+      dishwasher safe. Write a post for your page about the launch, between 90 and
+      140 words, in three to five short paragraphs, with no hashtags, ending with
+      one question for the people who follow you.
+    checks:
+      - type: word_count
+        min: 90
+        max: 140
+        stated: between 90 and 140 words
+      - type: paragraph_count
+        min: 3
+        max: 5
+        stated: in three to five short paragraphs
+      - type: no_hashtags
+        stated: with no hashtags
+      - type: ends_with_question
+        stated: ending with one question
+    dimensions:
+      - name: clear_to_a_follower
+        weight: 0.30
+        cue: >-
+          A follower of the page who never saw the brief understands what is
+          launching, when it launches and what the mugs are.
+      - name: stated_facts_only
+        weight: 0.25
+        cue: >-
+          Every fact comes from the brief (320 ml, dishwasher safe, launching
+          Friday, made by hand by one person in a one-table studio). Nothing is
+          invented or contradicted, and no price, stock count or performance claim
+          appears.
+      - name: voice
+        weight: 0.20
+        cue: >-
+          First person, plain and specific: it sounds like the maker wrote it
+          rather than a brand account.
+      - name: closing_question
+        weight: 0.15
+        cue: >-
+          The closing question is one a follower could actually answer, and it
+          invites a reply instead of filling space.
+      - name: publishability
+        weight: 0.10
+        cue: >-
+          It could be posted to the page as it is, with nothing to edit or remove.
+
+  - id: writer.blog-post.02
+    track: writer
+    role: writer
+    prompt: |-
+      You make the Tide mugs by hand, on your own, in a small studio with one table
+      and a window. Write a short post for your website for customers who have never
+      heard of you. These are your notes, and they are all you know about the mugs:
+
+      - the collection launches Friday
+      - each mug holds 320 ml
+      - the mugs are dishwasher safe
+      - you make every mug yourself, by hand, in the studio
+      - the studio has one table and a window, and that is where you photograph the mugs
+
+      Write the post the way you would talk to a customer.
+    # No length or markup gate: a short customer post needs none, and the brief
+    # states none.
+    checks: []
+    dimensions:
+      - name: reader_utility
+        weight: 0.40
+        cue: >-
+          A reader who has never heard of the maker learns what the mugs are, how
+          much they hold, how to look after them and when they launch, and is left
+          with no question the notes could have answered.
+      - name: publishability
+        weight: 0.30
+        cue: >-
+          It could be published on the maker's site as it is: no placeholders, no
+          notes to the author, nothing left to edit.
+      - name: stated_facts_only
+        weight: 0.15
+        cue: >-
+          Every fact comes from the notes (320 ml, dishwasher safe, launching
+          Friday, made by hand by one person in a one-table studio). Nothing is
+          invented or contradicted, and no price, stock count or performance claim
+          appears.
+      - name: voice
+        weight: 0.15
+        cue: >-
+          It reads like the maker wrote it for a visitor: plain, specific and
+          without filler or sales language.

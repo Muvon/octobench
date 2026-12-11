@@ -12,11 +12,15 @@ from typing import Dict, List, Tuple
 import yaml
 
 from benchmarks.base import BenchmarkAdapter
+from benchmarks.creative import CreativeAdapter
+from benchmarks.creative_video import CreativeVideoAdapter
 from benchmarks.docker_task import DockerTaskAdapter
 from benchmarks.qa import QAAdapter
 from benchmarks.swebench_live import SwebenchLiveAdapter
 
 ENGINES = {
+    "creative": CreativeAdapter,
+    "creative_video": CreativeVideoAdapter,
     "qa": QAAdapter,
     "docker_task": DockerTaskAdapter,
     "swebench_live": SwebenchLiveAdapter,

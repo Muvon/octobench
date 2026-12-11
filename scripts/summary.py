@@ -28,6 +28,21 @@ def _fmt(v, nd=4):
     return str(v)
 
 
+def _verdict_cell(record: dict) -> str:
+    """What the verdict column says for one record.
+
+    A creative record carries no verdict in `scripts.validate`: an
+    infrastructure failure, a refused run and an unjudged run all keep the
+    default exit code 0, which would print as a pass, and a harness failure is
+    not a model FAIL either. Such a record reports its own status instead.
+    """
+    creative = record.get("creative")
+    if isinstance(creative, dict):
+        return str(creative.get("status") or "unknown")
+    validate_ok = record.get("scripts", {}).get("validate", {}).get("exit_code", 1) == 0
+    return "pass" if validate_ok else "FAIL"
+
+
 def main() -> None:
     arg = sys.argv[1] if len(sys.argv) > 1 else None
     if arg is None:
@@ -49,9 +64,12 @@ def main() -> None:
     print(f"Results: {path}  ({len(rows)} run(s))\n")
 
     has_sweb = any("swebench" in r for r in rows)
+    # The verdict column fits the longest creative status so a table that holds
+    # one stays aligned; without creative records it is 9 wide, as before.
+    verdict_w = max([9] + [len(_verdict_cell(r)) for r in rows])
     header = (
         f"{'case':32}{'provider':9}{'model':18}{'exec':7}"
-        f"{'verdict':9}{'elapsed':9}{'tokens':9}{'cost$':9}{'judge':6}{'final':7}"
+        f"{'verdict':{verdict_w}}{'elapsed':9}{'tokens':9}{'cost$':9}{'judge':6}{'final':7}"
     )
     if has_sweb:
         header += "resolved"
@@ -61,12 +79,11 @@ def main() -> None:
     for r in sorted(rows, key=lambda x: (x.get("case_id", ""), x.get("provider", ""))):
         sc = r.get("scoring", {})
         j = r.get("judge", {})
-        validate_ok = r.get("scripts", {}).get("validate", {}).get("exit_code", 1) == 0
         elapsed = r.get("result", {}).get("elapsed_ms", 0) / 1000.0
         line = (
             f"{r.get('case_id', '')[:31]:32}{r.get('provider', '')[:8]:9}"
             f"{str(r.get('model', ''))[:17]:18}{str(r.get('executor', 'host'))[:6]:7}"
-            f"{('pass' if validate_ok else 'FAIL'):9}{elapsed:<9.1f}"
+            f"{_verdict_cell(r):{verdict_w}}{elapsed:<9.1f}"
             f"{_fmt(r.get('tokens', {}).get('total')):9}{_fmt(r.get('cost_usd'), 4):9}"
             f"{_fmt(j.get('score'), 0):6}{_fmt(sc.get('final_score'), 1):7}"
         )

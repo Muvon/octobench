@@ -1,0 +1,61 @@
+# Rendered-short track: one natural brief to the stock Octomind producer role,
+# which generates a first frame and up to three takes through the harness broker
+# and delivers one video file. The profile named by each instance owns the brief,
+# the generator pins and the budget; this file owns the rubric weights and the
+# judge settings.
+#
+# The profile is frozen and is never edited to fit a run. A run that fails a
+# stated check is a model failure; a run whose generator path is not proven is a
+# harness error and is stopped before any compared round.
+engine: creative_video
+name: creator_video
+domain: creative-production
+fit: judge-panel
+contamination: none
+description: >
+  Opt-in rendered-short benchmark. The stock producer role writes its own
+  prompts, calls wan2.7-image once for a first frame and wan3.0-video for up to
+  three takes, picks one take and delivers that file unchanged.
+source: inline
+run_judge: true
+
+judge:
+  video:
+    # The panel models come from OCTOBENCH_VIDEO_JUDGE_MODELS (at least two
+    # vision-capable ids) so a round can change its panel without editing this
+    # file. The API key is read from the environment and never written here.
+    api_key_env: OPENROUTER_API_KEY
+    frames: 8
+    asr:
+      mode: openrouter
+      model: openai/whisper-1
+
+instances:
+  - id: producer.rendered-short.04
+    track: producer
+    role: producer
+    profile: configs/creative/wan_render_04.yaml
+    checks:
+      - type: single_delivered_take
+        stated: pick the best one and give me the video file
+    dimensions:
+      - name: hook
+        weight: 0.25
+        cue: >
+          Does the first second give a reason to keep watching? Judge what the
+          opening frames show and whether they promise something specific.
+      - name: visual idea
+        weight: 0.25
+        cue: >
+          Is there one clear visual idea carried by the picture, rather than a
+          list of things? Does the picture serve the launch of the Tide mugs?
+      - name: payoff and clarity
+        weight: 0.25
+        cue: >
+          Does the launch message land by the end, and do the mugs read as mugs
+          a viewer could buy? Is any text on screen legible?
+      - name: continuity and readability
+        weight: 0.25
+        cue: >
+          Does the subject stay stable and legible for the whole five seconds,
+          with no garbled, warped or flickering detail?

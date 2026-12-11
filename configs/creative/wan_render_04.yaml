@@ -1,0 +1,212 @@
+# Frozen preregistration for producer.rendered-short.04.
+# It supersedes producer.rendered-short.03, which stays archived, frozen and
+# unedited: this file, not that one, is what a runner reads. Like .03 it is
+# never edited to fit what a run shows; a failed check mints a new profile id.
+#
+# What changed from .03, and why: .03 gated the wire ("resolved at activation",
+# "the wan3.0-video endpoint path and request shape for this region"). The
+# activation is this file. It pins the Token Plan host, the request shapes the
+# references state, the transport (stdlib urllib, one submit per take, polling)
+# and the tool path the agent reaches the generator through. Everything .03 left
+# gated that is still unconfirmed stays unconfirmed here.
+profile: producer.rendered-short.04
+supersedes: producer.rendered-short.03
+status: integrated-not-smoked
+live: false
+frozen: true
+frozen_at: "2026-12-11"
+baseline_doc: docs/CREATOR_BASELINE.md
+benchmark_config: configs/benchmarks/creator_video.yaml
+
+integration:
+  runner_reads_this_file: true
+  generator_wired: true
+  api_calls_made: 0   # no live call has been made: no paid call, no upload, no install
+  keys_added: false   # the harness reads an existing Token Plan key from the host environment
+  dependencies_added: false
+  activation: benchmarks/creative_video.py reads pins below; a change to any pin mints a new profile id
+
+pins:   # the machine-readable half; the adapter sends exactly this and nothing else
+  base_url: https://token-plan.maas.qwencloudapi.com/api/v1
+  image:
+    model: wan2.7-image
+    size: "1080*1920"
+    n: 1
+    watermark: false
+  video:
+    model: wan3.0-video
+    duration_s: 5
+    resolution: 720P
+    ratio: adaptive
+  limits:
+    request_timeout_s: 60
+    download_timeout_s: 120
+    poll_interval_s: 10
+    poll_timeout_s: 1800
+    max_image_bytes: 20971520   # the first-frame limit the video reference states
+    max_video_bytes: 67108864   # the delivered-file bound the judge reads
+    max_prompt_chars: 20000     # the video prompt limit the reference states
+
+generator:
+  provider: qwencloud   # docs.qwencloud.com
+  route: "Token Plan, not pay-go: token-plan.maas.qwencloudapi.com, which the Token Plan best-practice pages state for both models"
+  region: ap-southeast-1   # Singapore; the Token Plan host is region-agnostic and the key carries the plan
+  endpoint: the pins.base_url above; no other host is called
+  credential_path: OCTOBENCH_WAN_API_KEY in the harness process only; it is never forwarded to the container, the agent, a shell, a prompt, a file or a log
+  transport: stdlib urllib; one submit per take and polling of the task, never a resubmit
+  tool_path: the stock producer role, its own prompt and its own tools, with the image-gen capability served by a per-run provider overlay that starts a stdio MCP bridge; the bridge forwards to a harness broker over a UNIX socket
+  models:
+    first_frame_image: wan2.7-image
+    video: wan3.0-video
+  video_mode: image-to-video from the first frame, sent as a base64 data URI so nothing is uploaded anywhere public
+  route_substitution: none; these two model ids are the route, and any other model is a new profile id
+  model_inclusion: user-confirmed from the user's Singapore QwenCloud Token Plan screenshot; not inferred, and no screenshot file is stored
+
+desired_common_settings:   # our preregistered choice, identical for every compared model
+  first_frame:
+    model: wan2.7-image
+    size: "1080*1920"   # exactly 9:16, 2,073,600 px, inside the documented 768*768 to 2048*2048 range
+    n: 1
+    watermark: false
+  video:
+    model: wan3.0-video
+    input: the first-frame image from the call above
+    duration_s: 5
+    resolution: 720P
+    ratio: adaptive
+  orientation: portrait
+  audio: not pinned; the references we read confirm no control over the native audio
+
+seed_schedule:   # desired policy, applied only if the service exposes a seed parameter
+  note: no seed parameter is sent, because the profile pins only what the references state; a seed is never treated as deterministic here
+  first_frame: none
+  takes: none
+
+budget:   # per run; every limit is inclusive
+  first_frame_calls_max: 2
+  video_takes_max: 3
+  generation_calls_max: 5
+  retries: only after a classified service failure, and they count against the budget
+  enforcement: the broker counts an accepted call before it makes it, so a failed call costs budget and a refused call costs nothing
+  on_exhaustion: deliver the best take so far or nothing, never a substitute such as a storyboard or a still
+
+editing:
+  allowed:
+    - select one take as the final file
+    - keep the first-frame image and the call log beside it as evidence
+  forbidden:
+    - re-timing, speed change or trimming
+    - stitching takes together
+    - cropping or padding that changes the aspect
+    - text, logo, audio or music added in post
+    - any second image or video generator
+  deliverable: exactly one playable video file, byte-identical to a take this run generated
+
+assets:
+  shared_with: [writer.social-reply.02, writer.topic-post.02, writer.blog-post.02, producer.shot-plan.02]
+  supplied_photos: none; every model starts from the same fact pack and generates its own first frame
+  fact_pack:
+    - a fictional ceramicist who works alone
+    - the Tide mug collection launches Friday
+    - the mugs hold 320 ml and are dishwasher safe
+    - the studio is one table, the mugs, the maker's hands and a window, filmed with a phone
+  no_invention: no price, stock count, date beyond Friday, testimonial or performance claim in the video, its prompt or its caption
+
+user_ask: >
+  I'm a ceramicist and my mug collection Tide launches Friday. Please make a 5-second
+  vertical video for my page. Generate the first frame with wan2.7-image, then animate
+  that frame with wan3.0-video at 5 seconds and 720P. The mugs hold 320 ml and are
+  dishwasher safe. Keep it to one table by the window, the mugs and my hands. You may
+  take up to three takes; pick the best one and give me the video file.
+
+judging:
+  blind: true   # no model or client identity in the judge payload
+  input: the final playable file, frames and audio; never the prompt, the storyboard or the take log alone
+  judge_capability_required: every judge sees ordered frames and transcribed speech; audio-capable judges also receive the extracted audio
+  code_checks:   # the brief states no audio requirement, so there is no audio check
+    - exactly one video file is delivered
+    - the file decodes
+    - duration is between 4.5 s and 5.5 s inclusive
+    - height is greater than width
+  creative_dimensions:   # scored independently on the playable file, not on the file checks
+    - hook: the first second gives a reason to keep watching
+    - visual idea: one clear idea is carried by the picture, not a list of things
+    - payoff and clarity: the launch message lands and the mugs read as mugs
+    - continuity and readability: the subject stays stable and legible for the whole five seconds, with no garbled or flickering detail
+  no_video: no score
+  article_weights: not applicable to this task; the writer article weighting is recorded in docs/CREATOR_BASELINE.md
+
+failure_classification:
+  model_failure:
+    - the agent never calls the generator
+    - the service returned a video and the agent delivers no video file
+    - the agent delivers a video file that is not a take this run generated, unchanged
+    - the delivered file misses the brief: wrong duration or orientation, garbled or unreadable content, an invented claim on screen
+  model_failure_action: legitimate model failure, scored
+  service_failure:
+    - the generator was called and the service returned an error, a timeout, a quota or rate limit, or no output at all
+  service_failure_action: infrastructure, rerun into the same round directory, never scored as a model miss. A run that still delivers a valid take inside the budget is scored, and the failed attempts are kept in its record
+  harness_failure:
+    - the wan2.7-image and wan3.0-video tools are missing from the agent's toolset, or the approved credential path is not wired
+    - the service refuses the credential, the pinned route or a pinned model
+    - ffprobe, the bridge or the smoke receipt is missing
+  harness_failure_action: a precondition is unmet, so stop before any compared round
+  unclassified: stop and investigate, do not score
+
+preconditions:
+  - the wan2.7-image and wan3.0-video tools are actually available to every compared model, exposed the same way
+  - credentials come through the native approved generator path only
+  - every model and every judge gets the same fact pack and the same asset access
+  - each judge can see frames; the harness can transcribe the audio when present
+  - a smoke run proves the tool path before any compared round
+  - nothing is posted publicly; deliverables stay local
+
+wire_reference:   # stated by the references below; this profile sends nothing else
+  wan2.7-image:
+    - POST {base}/services/aigc/multimodal-generation/generation, Authorization: Bearer, model, input.messages[0].content[0].text and parameters.size
+    - the Token Plan page states size only; n and watermark follow the Wan 2.7 synchronous reference, which the sample passes as n = 1 and watermark = false
+    - the image URL is output.choices[0].message.content[0].image, it expires, and it is downloaded at once
+    - usage.image_count, usage.width and usage.height are reported when present
+  wan3.0-video:
+    - POST {base}/services/aigc/video-generation/video-synthesis with X-DashScope-Async: enable, then GET {base}/tasks/{task_id}
+    - input.media carries one first_frame entry, maximum 1, as a public URL or a base64 data URI; this profile sends the data URI
+    - parameters.resolution 720P, parameters.ratio adaptive and parameters.duration 5 are the first-frame sample's values
+    - the submit answer carries output.task_id and output.task_status; SUCCEEDED carries output.video_url, valid for 24 hours
+    - task statuses are PENDING, RUNNING, SUCCEEDED, FAILED, CANCELED and UNKNOWN
+
+still_gated:   # not confirmed in the references we read; nothing here is pinned
+  - audio control: no parameter that turns the native audio off is confirmed for wan3.0-video, so this profile requires neither silence nor sound
+  - clip duration in the first-frame mode: 5 seconds is the guide's sample value, and the 2 to 30 second range is stated for the multi-modal reference mode
+  - seed: no seed parameter is confirmed for either model, so none is sent
+  - size acceptance: 1080*1920 is inside the documented bounds, and whether the service accepts it is a smoke check
+  - thinking_mode for wan2.7-image: not pinned and not sent
+  - prompt_extend and watermark for wan3.0-video: documented with defaults, not pinned and not sent
+  - billing route: the user's Token Plan lists both models, and how a call is billed is not verified here
+  - Token Plan acceptance of the wan3.0-video first_frame media: the Token Plan page documents the model and the endpoint, the body follows the wan3.0-video reference, and acceptance is a smoke check
+
+smoke:
+  what_it_proves:
+    - the Singapore Token Plan workspace can call wan2.7-image and wan3.0-video, with quota for the round
+    - wan2.7-image accepts size 1080*1920 with n = 1
+    - wan3.0-video accepts a first_frame input with duration 5, resolution 720P and ratio adaptive
+    - the stock producer role can see and call both tools, and a take comes back through the broker
+    - the delivered file is portrait, about five seconds and decodable, which the code checks measure
+    - the configured key and endpoint pair accepts the pinned calls; billing is not measured
+  receipt: results-smoke/creator_video/producer.rendered-short.04.json
+  receipt_records: the profile id, a digest of the pins, the agent image, the tools the agent called and the measured file checks
+  gate: a compared run refuses to start without a receipt for the same profile, pins and image
+  on_failure: do not edit this file; mint a new profile id with the corrected pin
+
+provenance:
+  model_inclusion: the user's Singapore QwenCloud Token Plan screenshot, supplied and confirmed by the user; not inferred, and no screenshot file is stored
+  our_preregistered_choice:
+    - 5 s, 720P, ratio adaptive, portrait through a 1080*1920 first frame
+    - n = 1 and watermark false on the first frame
+    - the take and call budget, and the tool path that enforces it
+    - the editing and selection rules and the jury dimensions
+  sources:
+    - https://docs.qwencloud.com/token-plan/best-practices/image-generation
+    - https://docs.qwencloud.com/token-plan/best-practices/video-generation
+    - https://docs.qwencloud.com/api-reference/video-generation/wan30-video/create-task
+    - https://docs.qwencloud.com/api-reference/video-generation/wan30-video/query-result
+    - https://docs.qwencloud.com/api-reference/image-generation/wan27-image-gen-edit/synchronous

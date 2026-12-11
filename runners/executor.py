@@ -12,7 +12,7 @@ import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 # Host environment variables carrying provider/tool auth. The Docker executor
 # forwards these (by name, so values stay off the command line) into the
@@ -430,6 +430,9 @@ class DockerExecutor(Executor):
 
     CASE = "/case"
     CFG = "/cfg/octomind.toml"
+    #: Where the staged muvon tap is mounted inside the container. A per-run
+    #: capability provider file is mounted inside it.
+    TAP = "/octobench-state/octomind/taps/muvon/octomind-tap"
     # Its own directory: octomind merges every *.toml beside its config file.
     BESYDR_CFG = "/besydr/besydr.toml"
 
@@ -444,7 +447,14 @@ class DockerExecutor(Executor):
         platform: Optional[str] = None,
         mount_workspace: bool = True,
         mount_case: bool = True,
+        extra_mounts: Optional[Sequence[Tuple[str, str, str]]] = None,
     ):
+        if extra_mounts:
+            for _host, dest, mode in extra_mounts:
+                if not str(dest).startswith("/") or mode not in ("ro", "rw"):
+                    raise RuntimeError(
+                        f"extra mount {dest!r} needs an absolute container path and mode ro or rw"
+                    )
         self.image = image
         self._ws = Path(workspace).resolve()
         self._case_dir = Path(case_dir).resolve()
@@ -454,6 +464,7 @@ class DockerExecutor(Executor):
         self._platform = platform
         self._mount_workspace = mount_workspace
         self._mount_case = mount_case
+        self._extra_mounts = list(extra_mounts or ())
         self._started = False
         self._memory = os.environ.get("OCTOBENCH_DOCKER_MEMORY")
         self._mirror_urls: Dict[str, str] = {}
@@ -574,8 +585,11 @@ class DockerExecutor(Executor):
         # which the state mounts above point at /octobench-state/octomind.
         _tap = os.environ.get("OCTOMIND_TAP_CACHE") or (DEFAULT_CACHE_ROOT / "tap")
         if _tap and Path(_tap).is_dir():
-            mounts += ["-v", f"{Path(_tap).resolve()}:"
-                             "/octobench-state/octomind/taps/muvon/octomind-tap:ro"]
+            mounts += ["-v", f"{Path(_tap).resolve()}:{self.TAP}:ro"]
+        # Per-run assets (a capability provider file, a tool bridge directory).
+        # They ride after the tap so a provider file can be nested inside it.
+        for host, dest, mode in self._extra_mounts:
+            mounts += ["-v", f"{Path(host).resolve()}:{dest}:{mode}"]
         # octolib embedding-model cache, warmed once on the host — mounted
         # read-only so octocode loads models from cache instead of fetching
         # them from HF inside octomind's stdin-init timeout. Legacy path: skip

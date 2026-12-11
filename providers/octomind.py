@@ -4,7 +4,7 @@ import json
 import os
 import re
 import time
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, Optional, Sequence
 
 from providers.base import Provider, ProviderRunResult, append_process_timing
 
@@ -224,9 +224,25 @@ class OctomindProvider(Provider):
         executor: "Executor",
         resume_session_id: Optional[str] = None,
         reasoning_effort: Optional[str] = None,
+        # Stock tap role to run instead of the coding agent (e.g. "writer").
+        stock_role: Optional[str] = None,
+        # Config overrides for this process only (octomind `-c key=value`).
+        # A stock role keeps its own prompt and tools, so the only override a
+        # creative track passes is the provider of one capability.
+        config_overrides: Optional[Sequence[str]] = None,
     ) -> ProviderRunResult:
         # Use the shipped developer agent and its stock prompt for coding runs.
         agent_tag = os.environ.get("OCTOMIND_AGENT", "developer")
+        if stock_role:
+            # A creative track names the stock tap role it measures. That role
+            # keeps its own prompt and its own tools, so neither the developer
+            # tool allowlist nor a workflow may replace it.
+            if os.environ.get("OCTOMIND_WORKFLOW"):
+                raise ValueError(
+                    "stock_role cannot run with OCTOMIND_WORKFLOW set: a workflow "
+                    "replaces the stock role"
+                )
+            agent_tag = stock_role
         # OCTOMIND_WORKFLOW switches to octomind's multi-step workflow engine
         # (e.g. `develop`: context -> developer <-> evaluator loop). Workflows
         # take no --model flag; the model binds via a `[taps]` mapping appended
@@ -244,9 +260,13 @@ class OctomindProvider(Provider):
                 "--model",
                 provider_model,
                 "--format=jsonl",
-                "-c",
-                f"mcp.allowed_tools={json.dumps(DEVELOPER_ALLOWED_TOOLS)}",
             ]
+            if not stock_role:
+                main_cmd.extend(
+                    ["-c", f"mcp.allowed_tools={json.dumps(DEVELOPER_ALLOWED_TOOLS)}"]
+                )
+            for override in config_overrides or ():
+                main_cmd.extend(["-c", override])
             # Multi-turn: resume the named session. --name with an existing
             # session name auto-resumes in octomind, but -r is explicit.
             if resume_session_id:
@@ -283,8 +303,11 @@ class OctomindProvider(Provider):
         ) = _extract_from_jsonl(records, self._session_usage.get(session_name, NO_USAGE))
         self._session_usage[session_name] = new_baseline
 
-        if not final_text:
-            # Fallback to legacy text extraction for non-jsonl output variants.
+        if not final_text and not stock_role:
+            # Fallback to legacy text extraction for non-jsonl output variants. A
+            # stock role whose stream holds no assistant record produced no reply:
+            # its stdout is transport, never its answer, so the text stays empty
+            # and a file it wrote is the only possible deliverable.
             final_text = _clean(main.stdout or "").strip()
 
         return ProviderRunResult(
