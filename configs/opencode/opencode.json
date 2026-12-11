@@ -22,6 +22,27 @@
         }
       }
     },
+    "minimaxai": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "MiniMax",
+      "options": {
+        "baseURL": "https://api.minimax.io/v1",
+        "apiKey": "{env:MINIMAX_API_KEY}"
+      },
+      "models": {
+        "MiniMax-M4": {
+          "name": "MiniMax M4",
+          "limit": {
+            "context": 300000,
+            "output": 32000
+          },
+          "reasoning": true,
+          "options": {
+            "reasoning_effort": "medium"
+          }
+        }
+      }
+    },
     "zai": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "Z.ai",

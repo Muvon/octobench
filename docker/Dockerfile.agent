@@ -70,12 +70,12 @@ RUN curl --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 30 -fsSL
 
 # ── Pinned agent CLIs (prebuilt, no source builds) ───────────────────────────
 ARG TARGETARCH
-ARG OCTOMIND_VERSION=0.76.7
-ARG OCTOFS_VERSION=0.29.0
-ARG BESYDR_VERSION=0.7.1
-ARG CODEX_VERSION=0.172.0
-ARG CLAUDE_VERSION=2.1.331
-ARG PI_VERSION=1.6.1
+ARG OCTOMIND_VERSION=0.79.0
+ARG OCTOFS_VERSION=0.30.0
+ARG BESYDR_VERSION=0.10.0
+ARG CODEX_VERSION=0.175.0
+ARG CLAUDE_VERSION=2.1.332
+ARG PI_VERSION=1.8.0
 
 # octomind + octofs: static musl binaries from GitHub releases (octofs = the file and
 # shell tools of the bench role). besydr = octomind's supervisor plugin, from its CDN;

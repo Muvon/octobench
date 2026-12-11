@@ -8,7 +8,7 @@
 
 # Layout version of this file. Besydr upgrades a file with an older number
 # when it loads it, and refuses a file with a newer one.
-version = 4
+version = 6
 
 # Log level for system messages (none, info, debug)
 # • none: No logging output (cleanest experience)
@@ -182,6 +182,10 @@ max_unsettled_notes = 1
 [authorizer]
 # octobench: off, as before.
 enabled = false
+# 0 disables similarity scoring. A positive threshold logs routing decisions and skips Jev
+# for eligible reads whose highest rule similarity is below it (experimental example: 0.35).
+# A positive threshold needs the authorizer enabled and a decision model set in [decision].
+similarity = 0.0
 
 # hindsight: a local, calibrated verifier (octolib::hindsight, ONNX on CPU)
 # that reads the turn's event trace when the agent hands back and predicts

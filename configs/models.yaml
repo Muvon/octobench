@@ -409,6 +409,23 @@ models:
     providers:
       octomind: ollama:minimax-m3.1-flash
 
+  minimax-m4:                     # MiniMax-M4, platform.minimax.io; both client paths probed OK on 2026-12-09
+    pricing:                     # official, platform.minimax.io/docs/pricing/overview 2026-12-09
+      input: 0.80
+      cached_input: 0.05
+      output: 3.10
+    # No reasoning_effort key: opencode has no wiring for it (cli.main hands the key to every
+    # client and the opencode provider refuses it). MiniMax's API default is max; both clients
+    # run at "medium", the level of the M3.1 Flash campaign: octomind takes it from its bench
+    # config (configs/octomind/octomind.toml [model] reasoning_effort), opencode from
+    # configs/opencode/opencode.json (minimaxai provider). octomind talks to the
+    # Anthropic-compatible endpoint, opencode to Chat Completions. The opencode
+    # provider id is not `minimax`: that id is built into opencode as an
+    # Anthropic-Messages provider and the config cannot switch its protocol.
+    providers:
+      octomind: minimax:MiniMax-M4
+      opencode: minimaxai/MiniMax-M4
+
   minimax-m3:
     pricing:                     # <=512k tier; >512k doubles
       input: 0.30

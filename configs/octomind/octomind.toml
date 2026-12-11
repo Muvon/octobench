@@ -7,7 +7,7 @@
 #   • Validate config: octomind config --validate
 
 # Configuration version (DO NOT MODIFY - used for automatic upgrades)
-version = 36
+version = 37
 # Requires an octomind built with `reasoning_effort = "none"` support (octolib
 # 0.40 / octomind > 0.54.1): the fold model and the judge role below use it, and
 # older binaries reject the value at config load ("unknown variant `none`").
@@ -318,6 +318,10 @@ threshold = 100000
 # Idle compaction (on by default): when you send a message after the provider's
 # prompt cache has expired, compact first if the cost math says it saves money.
 idle = true
+
+# After a plugin advances an existing plan to its next task, check once whether
+# compacting early would pay. Never creates a plan or forces a fold.
+plan = true
 
 # NOTE: scalar compression keys must remain ABOVE the nested attention and
 # model tables. A scalar placed after a nested table header is parsed as a
