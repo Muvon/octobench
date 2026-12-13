@@ -100,3 +100,21 @@ Before merging a provider:
 - evidence is compact and not noisy.
 - failure behavior is explicit in `exit_code`/`stderr`.
 - results are comparable with existing providers.
+
+### Freehand 0.1.5 (GOLD)
+
+The release image must include Freehand and its interpreter at
+`/opt/freehand-release/bin/python`. Use a dedicated Freehand ChatGPT login
+directory (`FREEHAND_HOME`, default `~/.freehand`), not a Codex credential or
+a personal Freehand home with skills, hooks or other configuration. Only the
+Freehand client mounts this directory. It is writable because the release locks
+and atomically replaces its OAuth tokens on refresh; the sessions and trace
+directories are masked by container-local filesystems. Do not put the login
+under a result directory. The frozen config is mounted separately, read-only.
+Freehand uses its native bash tool, not Octomind's Code Mode or OctoFS.
+
+The runner sends prompts via stdin, keeps the release JSON event stream for
+the audit, and resumes the reported session ID for sequence turns. Freehand
+reports cumulative usage; the runner differences the session counters before
+and after each invocation, including reasoning tokens not present in the final
+JSON event. Only the final reply is used as provider evidence for the judge.

@@ -23,8 +23,14 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 # huggingface is on the egress allowlist). Env vars override for one-off runs.
 DEFAULT_CACHE_ROOT = Path.home() / ".cache" / "octobench"
 # Besydr (octomind's supervisor plugin, started by octomind as `besydr connect`)
-# reads its own config; every container gets this one.
-BESYDR_CONFIG = Path(__file__).resolve().parent.parent / "configs" / "besydr" / "besydr.toml"
+# reads its own config; every container gets this one. Overridable like
+# OCTOBENCH_OCTOMIND_CONFIG, so an A/B side can change one besydr setting.
+BESYDR_CONFIG = Path(
+    os.environ.get(
+        "OCTOBENCH_BESYDR_CONFIG",
+        str(Path(__file__).resolve().parent.parent / "configs" / "besydr" / "besydr.toml"),
+    )
+)
 
 AUTH_ENV_KEYS = [
     "ANTHROPIC_API_KEY",
@@ -448,6 +454,7 @@ class DockerExecutor(Executor):
         mount_workspace: bool = True,
         mount_case: bool = True,
         extra_mounts: Optional[Sequence[Tuple[str, str, str]]] = None,
+        provider_name: Optional[str] = None,
     ):
         if extra_mounts:
             for _host, dest, mode in extra_mounts:
@@ -455,6 +462,7 @@ class DockerExecutor(Executor):
                     raise RuntimeError(
                         f"extra mount {dest!r} needs an absolute container path and mode ro or rw"
                     )
+        self._freehand = provider_name == "freehand"
         self.image = image
         self._ws = Path(workspace).resolve()
         self._case_dir = Path(case_dir).resolve()
@@ -478,7 +486,7 @@ class DockerExecutor(Executor):
                 raise RuntimeError("OCTOBENCH_GIT_MIRRORS must name a mirror directory")
             self._mirror_urls = git_mirror_urls(Path(mirrors).expanduser())
         env_args: List[str] = []
-        for k in AUTH_ENV_KEYS:
+        for k in ([] if self._freehand else AUTH_ENV_KEYS):
             if os.environ.get(k) is not None:
                 env_args += ["-e", k]  # pass-through by name; value from host env
         # Diagnostics only: octomind's `--format=jsonl` mode suppresses its debug
@@ -584,7 +592,7 @@ class DockerExecutor(Executor):
         # staged copy is used as-is. Octomind reads taps under OCTOMIND_DATA_DIR,
         # which the state mounts above point at /octobench-state/octomind.
         _tap = os.environ.get("OCTOMIND_TAP_CACHE") or (DEFAULT_CACHE_ROOT / "tap")
-        if _tap and Path(_tap).is_dir():
+        if not self._freehand and _tap and Path(_tap).is_dir():
             mounts += ["-v", f"{Path(_tap).resolve()}:{self.TAP}:ro"]
         # Per-run assets (a capability provider file, a tool bridge directory).
         # They ride after the tap so a provider file can be nested inside it.
@@ -620,14 +628,27 @@ class DockerExecutor(Executor):
         # every later run (and the user's own session) gets a 401. Read-write lets the
         # refreshed token persist. Safe here because agent runs are sequential — no two
         # containers write the same credential file at once.
+        if self._freehand:
+            home = Path(os.environ.get("FREEHAND_HOME") or Path.home() / ".freehand").resolve()
+            if not (home / "auth.json").is_file():
+                raise RuntimeError("Freehand needs its own ChatGPT sign-in")
+            # A dedicated login directory permits Freehand's locked, atomic token
+            # rotation. Never expose a user's instructions, skills or earlier cases.
+            permitted = {"host_id", "auth.json", "auth.lock", "config.json", "sessions", "trace"}
+            if any(p.name not in permitted or p.is_symlink() for p in home.iterdir()):
+                raise RuntimeError("use a dedicated Freehand benchmark login directory")
+            config = Path(__file__).resolve().parents[1] / "configs/freehand/config.json"
+            env_args += ["-e", "FREEHAND_HOME=/root/.freehand"]
+            mounts += ["-v", f"{home}:/root/.freehand:rw", "-v", f"{config}:/root/.freehand/config.json:ro",
+                       "--tmpfs", "/root/.freehand/sessions", "--tmpfs", "/root/.freehand/trace"]
         codex_auth = Path.home() / ".codex" / "auth.json"
-        if codex_auth.exists():
+        if not self._freehand and codex_auth.exists():
             mounts += ["-v", f"{codex_auth}:/root/.codex/auth.json:rw"]
         claude_creds = Path.home() / ".claude" / ".credentials.json"
-        if claude_creds.exists():
+        if not self._freehand and claude_creds.exists():
             mounts += ["-v", f"{claude_creds}:/root/.claude/.credentials.json:rw"]
         octolib_chatgpt = Path.home() / ".config" / "octolib" / "chatgpt"
-        if (octolib_chatgpt / "auth.json").exists():
+        if not self._freehand and (octolib_chatgpt / "auth.json").exists():
             mounts += ["-v", f"{octolib_chatgpt}:/root/.config/octolib/chatgpt:rw"]
 
         platform_args = ["--platform", self._platform] if self._platform else []

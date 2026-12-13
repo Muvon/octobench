@@ -282,7 +282,7 @@ def make_executor(
             f"-{int(time.time() * 1000)}-{os.getpid()}"
         )
         return DockerExecutor(
-            args.image, workdir_abs, case_dir, octomind_config, container_name
+            args.image, workdir_abs, case_dir, octomind_config, container_name, provider_name=provider_name
         )
     return HostExecutor(workdir_abs, case_dir, octomind_config)
 

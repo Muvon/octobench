@@ -1,0 +1,7 @@
+{
+  "provider": "openai-responses",
+  "auth": "chatgpt",
+  "model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "context_window": 300000
+}

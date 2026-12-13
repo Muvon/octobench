@@ -18,6 +18,16 @@ models:
       codex: gpt-6-astra
       octomind: chatgpt:gpt-6-astra   # ChatGPT sign-in, same plan as the codex login
 
+  gpt-6.3-astra:
+    pricing:                     # octolib's OpenAI price table (../octolib/src/llm/providers/openai.rs:52-54), 2026-12-12
+      input: 8.00
+      cached_input: 0.40
+      output: 40.00
+    reasoning_effort: medium     # codex's default for this model (models_cache)
+    providers:
+      freehand: gpt-6.3-astra
+      octomind: chatgpt:gpt-6.3-astra   # ChatGPT sign-in, same plan as the codex login
+
   gpt-6.2-astra:
     pricing:                     # octolib's OpenAI price table (octolib 0.57.0), 2026-11-28
       input: 8.00
@@ -26,6 +36,7 @@ models:
     reasoning_effort: low          # codex's default for this model (models_cache)
     providers:
       codex: gpt-6.2-astra
+      freehand: gpt-6.2-astra
       octomind: chatgpt:gpt-6.2-astra   # ChatGPT sign-in, same plan as the codex login
 
   gpt-6.2-sol:

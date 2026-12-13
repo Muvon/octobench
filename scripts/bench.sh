@@ -13,7 +13,7 @@
 # the identical environment — a retry configured differently from the run it
 # patches is how a column ends up half one thing and half another.
 #
-#   client  octomind | codex | opencode | claude | pi
+#   client  octomind | codex | opencode | claude | pi | freehand
 #   model   a key from configs/models.yaml (glm-5.3, claude-opus-5, gpt-5.6-sol, ...)
 #   suite   a list file in configs/suites/ (oneshot default: oneshot-50).
 #           Lines are `oneshot/<lang>/<case>` or `longrun/<lang>/<repo>[:N]`;
@@ -59,7 +59,7 @@ if [ "$MODE" = rerun ] && [ ! -d "$OUT" ]; then
 fi
 
 case "$CLIENT" in
-  octomind|codex|opencode|claude|pi) ;;
+  octomind|codex|opencode|claude|pi|freehand) ;;
   *) echo "FATAL: unknown client '$CLIENT'" >&2; exit 2 ;;
 esac
 
@@ -106,6 +106,28 @@ if [ -n "${GITHUB_TOKEN:-}" ]; then
 fi
 
 # ── Preflight ───────────────────────────────────────────────────────────────
+if [ "$CLIENT" = freehand ]; then
+  export FREEHAND_HOME="${FREEHAND_HOME:-$HOME/.freehand}"
+  [ -s "$FREEHAND_HOME/auth.json" ] || { echo "FATAL: Freehand ChatGPT login missing" >&2; exit 2; }
+  # Offline: prove the actual image consumes the frozen settings and login,
+  # without passing a judge key or mounting any writable credentials.
+  EFFORT=$(.venv/bin/python -c 'import sys, yaml; print(yaml.safe_load(open("configs/models.yaml"))["models"][sys.argv[1]].get("reasoning_effort", ""))' "$MODEL")
+  [ -n "$EFFORT" ] || { echo "FATAL: no reasoning_effort for '$MODEL' in configs/models.yaml" >&2; exit 2; }
+  docker run --rm --network none -e FREEHAND_HOME=/check \
+    -v "$FREEHAND_HOME/auth.json:/check/auth.json:ro" \
+    -v "$REPO/configs/freehand/config.json:/check/config.json:ro" \
+    --entrypoint /opt/freehand-release/bin/python "$IMAGE" -c '
+from pathlib import Path
+import sys
+from freehand import __version__, session
+from freehand.runtime.auth import Store
+cfg = session.new_config(Path.cwd(), interactive=False)
+if (__version__, cfg["model"], cfg["context_window"], cfg["auth"], cfg["provider"], cfg["reasoning_effort"]) != (
+        "0.1.5", sys.argv[1], int(sys.argv[2]), "chatgpt", "openai-responses", sys.argv[3]) or not Store().has_login():
+    sys.exit("Freehand release, GOLD settings or ChatGPT login mismatch")
+print("Freehand", __version__, cfg["model"], sys.argv[3], cfg["context_window"], "ChatGPT login present")' "$MODEL" "$OCTOBENCH_CONTEXT_WINDOW" "$EFFORT" || exit 2
+fi
+
 # OpenRouter funds the judge panel AND octomind's supervisor/compression seats.
 # An exhausted balance is silent at the call site: the judge stores score 0 and
 # compaction no-ops until the context ceiling kills every remaining turn. One

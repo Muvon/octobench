@@ -47,6 +47,9 @@ def tools_in(trace: Path) -> Counter:
             metadata = (part.get("state") or {}).get("metadata") or {}
             for call in (metadata.get("metadata") or {}).get("toolCalls", []):
                 found[call["tool"]] += 1
+        # Freehand -p --json reports the native tool name on tool_start.
+        if event.get("type") == "tool_start" and event.get("name"):
+            found[event["name"]] += 1
         # pi
         if event.get("type") == "tool_execution_start" and event.get("toolName"):
             found[event["toolName"]] += 1

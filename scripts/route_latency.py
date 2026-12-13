@@ -7,10 +7,15 @@ preceded by 0, ~20K, ~40K or ~80K tokens of padding text. Every round runs each
 (client, size) pair once, in a new random order, so both routes see the same load.
 
 Octomind's time is its main API time (octolib's whole chat_completion call, from the
-session's turn accounting); codex's is its rollout's task start to its first token count.
-Runs that made more or fewer than one model request stay in the samples but are left out
-of the ratios. The summary gives, per size, the median of the per-round ratios
-(octomind / codex) with a bootstrap 95% CI; a gap counts only when the CI excludes 1.0.
+session's turn accounting); codex's is its rollout's task start to its first token count;
+freehand's (opt-in via --with-freehand) is its trace's first request to its first response,
+read from the container's trace tmpfs before it is torn down. --with-freehand compares
+octomind's route against freehand's (for models without a codex mapping); the default run
+compares octomind against codex. Runs that made more or fewer
+than one model request stay in the samples but are left out of the ratios. The summary
+gives, per size, the median of the per-round ratios (octomind / codex by default,
+octomind / freehand with --with-freehand) with a bootstrap 95% CI; a gap counts only when
+the CI excludes 1.0.
 
 Run on the bench box from the repo root:
   .venv/bin/python scripts/route_latency.py run --image octobench-agent:gold33 \
@@ -35,6 +40,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from providers.factory import get_provider  # noqa: E402
+from providers.freehand import SID  # noqa: E402
 from runners.executor import DockerExecutor  # noqa: E402
 
 CLIENTS = ("octomind", "codex")
@@ -87,6 +93,58 @@ def codex_sample(run_dir, _result):
 
 SAMPLERS = {"octomind": octomind_sample, "codex": codex_sample}
 
+# Freehand's per-request trace lives on a container tmpfs ($FREEHAND_HOME/trace/<sid>),
+# so the timing metadata must be read inside the executor before it closes. Only the
+# kind/ts/ok/n fields leave the container; no prompt or response content.
+FREEHAND_TRACE_SCRIPT = """import json,sys
+from pathlib import Path
+trace = Path(sys.argv[1])
+out = []
+for line in trace.read_text().splitlines():
+    if line.strip():
+        e = json.loads(line)
+        out.append({k: e[k] for k in ("kind", "ts", "ok", "n") if k in e})
+print(json.dumps(out))
+"""
+
+
+def freehand_sample(executor, result):
+    sid = result.session_id
+    if not sid or not SID.fullmatch(sid):
+        raise ValueError("Freehand session id missing or invalid")
+    r = executor.run(["python3", "-c", FREEHAND_TRACE_SCRIPT,
+                      f"/root/.freehand/trace/{sid}/requests.jsonl"])
+    if r.exit_code:
+        raise ValueError("Freehand trace unavailable")
+    events = json.loads(r.stdout)
+    requests = [e for e in events if e.get("kind") == "request"]
+    if not requests:
+        raise ValueError("empty Freehand trace")
+    by_n = {}
+    for e in requests:
+        n = e.get("n")
+        if n in by_n:
+            raise ValueError("duplicate Freehand trace request")
+        by_n[n] = e
+    responses = 0
+    for e in events:
+        if e.get("kind") != "response":
+            continue
+        req = by_n.pop(e.get("n"), None)
+        if req is None:
+            raise ValueError("Freehand trace response without request")
+        if e["ts"] <= req["ts"] or not e.get("ok"):
+            raise ValueError("Freehand trace response failed or out of order")
+        responses += 1
+    if by_n or responses != len(requests):
+        raise ValueError("unpaired Freehand trace events")
+    # Codex-style span: task start to the first response. Rows with more than one
+    # request are recorded but excluded from the ratios by the summary filter.
+    first = requests[0]
+    ms = round((events[[e.get("kind") for e in events].index("response")]["ts"] - first["ts"]) * 1000)
+    tokens = (result.input_tokens or 0) + (result.cached_input_tokens or 0)
+    return ms, tokens, len(requests)
+
 
 def run(args):
     os.environ.update(BENCH_ENV)
@@ -98,6 +156,7 @@ def run(args):
         chars = size * CHARS_PER_TOKEN
         padding = (pad * (chars // len(pad) + 1))[:chars]
         prompts[size] = f"{padding}\n\n{PROMPT}" if size else PROMPT
+    clients = ("octomind", "freehand") if args.with_freehand else CLIENTS
     out = Path(args.out)
     out.mkdir(parents=True)
     case_dir = out / "case"
@@ -106,14 +165,16 @@ def run(args):
     with samples.open("w", newline="") as f:
         csv.writer(f, delimiter="\t").writerow(FIELDS)
     for rnd in range(1, args.rounds + 1):
-        order = [(client, size) for client in CLIENTS for size in SIZES]
+        order = [(client, size) for client in clients for size in SIZES]
         random.shuffle(order)
         for client, size in order:
             run_dir = out / "runs" / f"r{rnd}-{client}-s{size}"
             workspace = run_dir / "workspace"
             workspace.mkdir(parents=True)
             name = f"route-latency-{client}-r{rnd}-s{size}-{int(time.time() * 1000)}-{os.getpid()}"
-            executor = DockerExecutor(args.image, workspace, case_dir, OCTOMIND_CONFIG, name)
+            executor = DockerExecutor(args.image, workspace, case_dir, OCTOMIND_CONFIG, name,
+                                      provider_name=client)
+            sample = None
             try:
                 result = get_provider(client).run_task(
                     prompt=prompts[size],
@@ -123,10 +184,14 @@ def run(args):
                     executor=executor,
                     reasoning_effort=effort,
                 )
+                if client == "freehand" and result.exit_code == 0:
+                    sample = freehand_sample(executor, result)
             finally:
                 executor.close()
             if result.exit_code == 0:
-                row = (rnd, client, size, *SAMPLERS[client](run_dir, result), "ok")
+                if sample is None:
+                    sample = SAMPLERS[client](run_dir, result)
+                row = (rnd, client, size, *sample, "ok")
             else:
                 row = (rnd, client, size, "", "", "", f"exit={result.exit_code}")
             with samples.open("a", newline="") as f:
@@ -148,32 +213,42 @@ def ratio_cells(ratios):
     return f"{statistics.median(ratios):.2f} (geomean {geomean:.2f})", f"{low:.2f}–{high:.2f}"
 
 
-def summary(args):
-    with open(args.samples, newline="") as f:
-        rows = [r for r in csv.DictReader(f, delimiter="\t")
-                if r["status"] == "ok" and r["requests"] == "1"]
-    by = {(r["round"], r["client"], int(r["size"])): r for r in rows}
-    print("| added prompt | n | octomind median | codex median | octomind input | codex input "
-          "| octomind ÷ codex | 95% CI |")
+def route_table(by, rounds, probe, base, pooled):
+    print(f"| added prompt | n | {probe} median | {base} median | {probe} input | {base} input "
+          f"| {probe} ÷ {base} | 95% CI |")
     print("|---|---|---|---|---|---|---|---|")
-    pooled = {}
     for size in SIZES:
-        pairs = [(by[(rnd, "octomind", size)], by[(rnd, "codex", size)])
-                 for rnd in sorted({r["round"] for r in rows}, key=int)
-                 if (rnd, "octomind", size) in by and (rnd, "codex", size) in by]
+        pairs = [(by[(rnd, probe, size)], by[(rnd, base, size)])
+                 for rnd in sorted(rounds, key=int)
+                 if (rnd, probe, size) in by and (rnd, base, size) in by]
         if not pairs:
             continue
-        ratios = [int(om["ms"]) / int(cx["ms"]) for om, cx in pairs]
+        ratios = [int(om["ms"]) / int(bx["ms"]) for om, bx in pairs]
         pooled[size] = ratios
-        med = lambda side, key: statistics.median(int(p[side][key]) for p in pairs)  # noqa: E731
+        side = {probe: 0, base: 1}
+        med = lambda s, key: statistics.median(int(p[side[s]][key]) for p in pairs)  # noqa: E731
         print(f"| ~{size // 1000}K | {len(pairs)} "
-              f"| {med(0, 'ms'):,.0f} ms | {med(1, 'ms'):,.0f} ms | "
-              f"{med(0, 'input_tokens') / 1000:.1f}K | {med(1, 'input_tokens') / 1000:.1f}K | "
+              f"| {med(probe, 'ms'):,.0f} ms | {med(base, 'ms'):,.0f} ms | "
+              f"{med(probe, 'input_tokens') / 1000:.1f}K | {med(base, 'input_tokens') / 1000:.1f}K | "
               + " | ".join(ratio_cells(ratios)) + " |")
     for label, sizes in (("all sizes", SIZES), ("20K–90K", SIZES[1:])):
         ratios = [r for size in sizes for r in pooled.get(size, [])]
         if ratios:
             print(f"| {label} | {len(ratios)} | | | | | " + " | ".join(ratio_cells(ratios)) + " |")
+
+
+def summary(args):
+    with open(args.samples, newline="") as f:
+        rows = [r for r in csv.DictReader(f, delimiter="\t")
+                if r["status"] == "ok" and r["requests"] == "1"]
+    by = {(r["round"], r["client"], int(r["size"])): r for r in rows}
+    rounds = {r["round"] for r in rows}
+    clients = {r["client"] for r in rows}
+    if "codex" in clients:
+        route_table(by, rounds, "octomind", "codex", {})
+    if "freehand" in clients:
+        print()
+        route_table(by, rounds, "octomind", "freehand", {})
 
 
 def main():
@@ -187,6 +262,8 @@ def main():
                             help="benchmark model key in configs/models.yaml")
     run_parser.add_argument("--pad-file", required=True, help="text repeated as the prompt padding")
     run_parser.add_argument("--rounds", type=int, default=15)
+    run_parser.add_argument("--with-freehand", action="store_true",
+                            help="compare octomind's route against Freehand's instead of Codex's")
     run_parser.add_argument("--out", required=True,
                             help="new directory for samples.tsv and per-run state")
     summary_parser = sub.add_parser("summary", help="tabulate a samples.tsv")
