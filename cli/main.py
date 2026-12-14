@@ -295,6 +295,24 @@ def ensure_workspace(case_dir: Path, run_dir: Path) -> Path:
     return workdir
 
 
+def save_workspace_patch(executor, dest: Path) -> None:
+    """Write the agent's whole change as a binary git patch against HEAD.
+
+    Taken before quality.sh and validate.sh, which check gold tests into the
+    workspace, so the patch rebuilds exactly what the agent left and lets a run
+    be resumed from its end state. The evidence diff cannot do this: it drops
+    files above its size cap. A scratch index carries the untracked files, so
+    the real index, and with it validate.sh's `git clean`, stays as it was.
+    """
+    res = executor.run(["bash", "-c",
+        "set -e; export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*';"
+        " index=$(git rev-parse --git-path index); GIT_INDEX_FILE=$(mktemp); export GIT_INDEX_FILE;"
+        " trap 'rm -f \"$GIT_INDEX_FILE\"' EXIT; cp \"$index\" \"$GIT_INDEX_FILE\"; git add -A; git diff --cached --binary HEAD"])
+    if res.exit_code != 0:
+        raise RuntimeError(f"workspace patch failed: {res.stderr.strip()}")
+    write_text(dest, res.stdout)
+
+
 def clean_workspace(executor, workdir: Path, label: str, verbosity: str) -> None:
     """Drop a graded workspace when OCTOBENCH_CLEAN_WORKSPACE=1.
 
@@ -1162,6 +1180,8 @@ def main() -> None:
                     )
                 evidence_log = "\n\n".join(p for p in evidence_parts if p)
 
+                if os.environ.get("OCTOBENCH_SAVE_WORKSPACE_PATCH") == "1":
+                    save_workspace_patch(executor, logs_dir / "workspace.patch")
                 quality_log = run_case_script(executor, "quality.sh", verbosity)
                 validation_log = run_case_script(executor, "validate.sh", verbosity)
                 write_text(logs_dir / "setup.stdout.log", setup_log["stdout"])
