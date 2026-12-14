@@ -738,6 +738,9 @@ def _run_sequence(
                     "name": turn_name,
                     "instruction": instruction,
                     "status": "completed",
+                    # As for one-shots: a provider that exited with an error did not
+                    # finish the turn, so the result is not a model outcome.
+                    "infra_failed": provider_result.exit_code != 0,
                     "restored_dependencies": restored_dependencies,
                     "restore_failed_dependencies": restore_failed_dependencies,
                     "session_mode": session_mode,
@@ -882,6 +885,8 @@ def _run_sequence(
             "total_tokens": total_tokens,
         },
     }
+    if any(t.get("infra_failed") for t in turn_results):
+        result["infra_failed"] = True
     if sequence_timed_out:
         result["error"] = "sequence_timeout"
     return result

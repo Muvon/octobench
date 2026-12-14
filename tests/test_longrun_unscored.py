@@ -217,6 +217,81 @@ class LongrunUnscoredRunTest(unittest.TestCase):
         self.assertEqual(result["aggregate"]["total_turns"], 2)
         self.assertEqual(result["aggregate"]["unscored"], 1)
         self.assertEqual(result["aggregate"]["passed"], 2)
+        self.assertNotIn("infra_failed", result)
+
+
+class LongrunProviderFailureTest(unittest.TestCase):
+    def test_a_turn_whose_provider_failed_marks_the_sequence_infra_failed(self) -> None:
+        sequence = {
+            "id": "longrun_python_example",
+            "system_prompt": "system prompt",
+            "meta": {"repo": "https://example.test/repo"},
+            "turns": [_turn(1), _turn(2)],
+        }
+        provider = Mock()
+        provider.run_task.side_effect = [
+            ProviderRunResult(stdout="", stderr="Error: stream error", exit_code=1, elapsed_ms=100, session_id="session-1"),
+            ProviderRunResult(stdout="done", stderr="", exit_code=0, elapsed_ms=100, session_id="session-1"),
+        ]
+        provider.build_provider_evidence.return_value = ""
+
+        with tempfile.TemporaryDirectory() as raw_tmp:
+            tmp = Path(raw_tmp)
+            workspace = tmp / "workspace"
+            workspace.mkdir()
+            executor = Mock()
+            executor.workspace_host_path.return_value = workspace
+            executor.container_workspace.return_value = "/workspace"
+            executor.end_provider_call.return_value = False
+            with (
+                patch.object(longrun, "get_provider", return_value=provider),
+                patch.object(longrun, "ensure_workspace", return_value=workspace),
+                patch.object(longrun, "make_executor", return_value=executor),
+                patch.object(
+                    longrun,
+                    "run_case_script",
+                    return_value={"exit_code": 0, "stdout": "setup", "stderr": ""},
+                ),
+                patch.object(longrun, "install_guardrails"),
+                patch.object(longrun, "snapshot_files", return_value={}),
+                patch.object(
+                    longrun,
+                    "diff_snapshots",
+                    return_value={"added": [], "deleted": [], "modified": []},
+                ),
+                patch.object(
+                    longrun,
+                    "_validate_turn",
+                    return_value={"exit_code": 0, "stdout": "pass", "stderr": ""},
+                ),
+                patch.object(longrun, "run_judge", return_value={"score": 80}),
+                patch.object(longrun, "clean_workspace"),
+                patch.dict("os.environ", {"OCTOBENCH_FRESH_SESSIONS": "0"}),
+            ):
+                result = longrun._run_sequence(
+                    sequence,
+                    tmp,
+                    "octomind",
+                    "model",
+                    "provider-model",
+                    tmp / "run",
+                    argparse.Namespace(max_turns=2),
+                    {},
+                    {"judge_weight": 0.85, "efficiency_weight": 0.15},
+                    {
+                        "latency_ms": 8000,
+                        "cost_usd": 0.2,
+                        "weight_latency": 0.4,
+                        "weight_cost": 0.4,
+                    },
+                    {"input": 1.0, "cached_input": 0.1, "output": 2.0},
+                    None,
+                    "quiet",
+                )
+
+        self.assertTrue(result["turns"][0]["infra_failed"])
+        self.assertFalse(result["turns"][1]["infra_failed"])
+        self.assertTrue(result["infra_failed"])
 
 
 class LongrunUnscoredReportingTest(unittest.TestCase):
