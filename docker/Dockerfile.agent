@@ -70,7 +70,7 @@ RUN curl --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 30 -fsSL
 
 # ── Pinned agent CLIs (prebuilt, no source builds) ───────────────────────────
 ARG TARGETARCH
-ARG OCTOMIND_VERSION=0.79.6
+ARG OCTOMIND_VERSION=0.79.7
 ARG OCTOFS_VERSION=0.30.0
 ARG BESYDR_VERSION=0.11.3
 ARG CODEX_VERSION=0.175.0
