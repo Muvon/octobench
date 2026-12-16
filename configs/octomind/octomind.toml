@@ -236,7 +236,7 @@ code_mode = true
 # calls the model makes itself; a script awaits the calls it makes.
 # 0 = off: a call holds the turn until it returns, and a server task that a
 # session's call returns runs as a background job, as before.
-async_yield_seconds = 0
+async_yield_seconds = 30
 
 # The longest one `wait` call holds for a running call's result, in seconds
 # (1 to 86400). Only read when `async_yield_seconds` is not 0.
