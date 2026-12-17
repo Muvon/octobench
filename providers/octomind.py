@@ -14,8 +14,9 @@ if TYPE_CHECKING:
 ANSI_ESCAPE_RE = re.compile(r"\x1B[@-_][0-?]*[ -/]*[@-~]")
 
 # Octomind has no tool denylist key. For the same isolation as the other clients,
-# exclude web search. Keep this allowlist in sync with the capabilities of the
-# tap's agents/developer/default.toml.
+# exclude web search and web fetch (besydr:fetch reads the internet). Besydr's
+# memory and board ship with octomind by default, so they stay. Keep this
+# allowlist in sync with the capabilities of the tap's agents/developer/default.toml.
 DEVELOPER_ALLOWED_TOOLS = [
     "core:*",
     "orchestration:*",
@@ -24,6 +25,8 @@ DEVELOPER_ALLOWED_TOOLS = [
     "octofs:text_edit",
     "octofs:batch_edit",
     "octofs:symbol",
+    "besydr:memory",
+    "besydr:board",
 ]
 
 

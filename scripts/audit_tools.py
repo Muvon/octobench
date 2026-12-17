@@ -4,6 +4,10 @@ Web tools can expose the merged upstream fix. Persistent memory can carry state
 between cases. The recorded traces show whether a client called a forbidden tool
 despite the benchmark's tool restrictions.
 
+Besydr's `memory` (octomind's default memory tool) is allowed: every case gets an
+empty Besydr data dir of its own (runners/executor.py), so nothing carries over.
+Another client's `memory` tool stays forbidden.
+
 Usage:
   .venv/bin/python scripts/audit_tools.py <results-dir> [...]
 Exit 1 if any forbidden tool call is found.
@@ -38,7 +42,8 @@ def tools_in(trace: Path) -> Counter:
             continue
         # octomind
         if event.get("type") == "tool_use" and event.get("tool"):
-            found[event["tool"]] += 1
+            if not (event.get("server") == "besydr" and event["tool"] == "memory"):
+                found[event["tool"]] += 1
         # opencode
         part = event.get("part") or {}
         if part.get("tool"):
