@@ -26,7 +26,7 @@ log_level = "info"
 # below lists more providers.
 [model]
 # Provider-qualified model identifier.
-name = "isoquant:deepseek-v4.1-flash-1017-fast"
+name = "isoquant:deepseek-v4.1-flash"
 # Reasoning effort hint for thinking-capable models.
 # Valid values: "none", "low", "medium", "high", "xhigh", "max".
 # octobench: none, as before. At "low" (gold21, 2026-11-06) each gate call took
