@@ -1,6 +1,6 @@
 # GOLD handoff: GPT-6.3 Astra — Octomind vs Freehand
 
-**Prepared, not launched.** Release check on `dev` (2026-12-17): octofs **0.31.0** and Octomind **0.80.2** release assets are published and both returned HTTP 200. Octomind 0.80.2 musl amd64 tarball SHA-256: `01dffc50f5b8725cf4df9eaddf6247f6ab3d0d3ab687226bf02997965d05fda1`. [PyPI `freehand-ai`](https://pypi.org/project/freehand-ai/) latest **0.1.5** matches [Microsoft's v0.1.5 Preview](https://github.com/microsoft/FreeHand/releases/tag/v0.1.5). Recheck release assets and checksums before building; a newer Freehand requires review because the runner expects 0.1.5. Live execution requires explicit approval.
+**Prepared, not launched.** Release check on `dev` (2026-12-18): octofs **0.31.0** and Octomind **0.81.0** release assets are published and both returned HTTP 200. Octomind 0.81.0 musl amd64 tarball SHA-256: `a56f7ed80cbc1dfcf896ef70f27db13fe214e4f00493ab6f9a16f8ec1014b3e4`. [PyPI `freehand-ai`](https://pypi.org/project/freehand-ai/) latest **0.1.5** matches [Microsoft's v0.1.5 Preview](https://github.com/microsoft/FreeHand/releases/tag/v0.1.5). Recheck release assets and checksums before building; a newer Freehand requires review because the runner expects 0.1.5. Live execution requires explicit approval.
 
 Follow [GOLD](../GOLD.md), [protocol](PROTOCOL.md), and [HARNESS](../HARNESS.md). Start with **five fresh paired rounds**: 13 one-shots then 2 uncapped 15-turn sequences per round, in suite-file order, both clients. That's 65 one-shots and 10 sequences per client. Five is the floor: before publication check the protocol's paired log-cost SE ≤ 0.05 target; if not met, agree on additional paired rounds. Use frozen prompts/tests, medium reasoning, 300K context and each client's own same-plan ChatGPT login. Octomind uses shipped developer + octofs; Freehand uses its own tools (no octofs wiring). The runner applies the seal, clean workspace, 24 GiB/container and no swap.
 
@@ -19,7 +19,7 @@ check_inputs() {
   local head entry extras
   local -a paths=(AGENTS.md scripts/ cli/ cases/ configs/ providers/ runners/ judges/ scoring/ benchmarks/ tests/)
   head=$(git rev-parse HEAD) || return
-  if [[ "$head" != 649028b2375f0458294762cb505b0759379b9a1b ]]; then
+  if [[ "$head" != d35aebacecb2696be3d4176d8963f6f2d8d2e412 ]]; then
     printf 'Unexpected HEAD: %s\n' "$head" >&2
     return 1
   fi
@@ -65,7 +65,7 @@ On `dev`, `.venv/bin/python` imported PyYAML **6.0.3** successfully; keep the im
 base_tag="octobench-agent:$(basename "$state")-base"
 final_tag="octobench-agent:$(basename "$state")"
 git show HEAD:docker/Dockerfile.agent |
-  docker build -f - -t "$base_tag" --build-arg OCTOMIND_VERSION=0.80.2 \
+  docker build -f - -t "$base_tag" --build-arg OCTOMIND_VERSION=0.81.0 \
     --build-arg OCTOFS_VERSION=0.31.0 --build-arg BESYDR_VERSION=0.12.1 docker
 docker build -t "$final_tag" --build-arg "BASE=$base_tag" - <<'DOCKERFILE'
 ARG BASE
@@ -82,7 +82,7 @@ printf '%s\n' "$GOLD_IMAGE" > "$state/image.id"
 docker run --rm --network none --entrypoint cat "$GOLD_IMAGE" \
   /opt/freehand-release/install.json > "$state/freehand-install.json"
 docker run --rm --network none --entrypoint bash "$GOLD_IMAGE" -euo pipefail -c '
-  for pin in octomind:0.80.2 octofs:0.31.0 besydr:0.12.1; do
+  for pin in octomind:0.81.0 octofs:0.31.0 besydr:0.12.1; do
     version=$("${pin%%:*}" --version)
     printf "%s\n" "$version"
     [[ " $version " == *" ${pin#*:} "* ]]
@@ -121,7 +121,7 @@ export FREEHAND_HOME="${FREEHAND_HOME:-$HOME/.freehand}" # dedicated benchmark l
 test -s "$FREEHAND_HOME/auth.json"
 test -s "$HOME/.config/octolib/chatgpt/auth.json"
 [[ "$FREEHAND_HOME" = /* ]]
-for pin in octomind:0.80.2 besydr:0.12.1; do
+for pin in octomind:0.81.0 besydr:0.12.1; do
   version=$("$state/judge-bin/${pin%%:*}" --version)
   printf '%s\n' "$version"
   [[ " $version " == *" ${pin#*:} "* ]]
