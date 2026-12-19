@@ -1,12 +1,14 @@
 # GOLD handoff: GPT-6.3 Astra — Octomind vs Freehand
 
-**Prepared, not launched.** Release check on `dev` (2026-12-18): octofs **0.31.0** and Octomind **0.81.0** release assets are published and both returned HTTP 200. Octomind 0.81.0 musl amd64 tarball SHA-256: `a56f7ed80cbc1dfcf896ef70f27db13fe214e4f00493ab6f9a16f8ec1014b3e4`. [PyPI `freehand-ai`](https://pypi.org/project/freehand-ai/) latest **0.1.5** matches [Microsoft's v0.1.5 Preview](https://github.com/microsoft/FreeHand/releases/tag/v0.1.5). Recheck release assets and checksums before building; a newer Freehand requires review because the runner expects 0.1.5. Live execution requires explicit approval.
+**Prepared, not launched.** Release verification on `dev` (2026-12-19), amd64 musl tarball SHA-256: Octomind **0.82.0** `3936cde8ea60f5ff91bba450bd57a1f311e5ab32cf400000016a9fed06b97a08`; Besydr **0.12.2** `cde6d199a3e141204e32cba4cdec639038c52f162e5bf65fb50d85efcf75846b`. OctoFS remains **0.31.0**. [PyPI `freehand-ai`](https://pypi.org/project/freehand-ai/) now offers **0.1.6**, but [Freehand **0.1.5**](https://github.com/microsoft/FreeHand/releases/tag/v0.1.5) remains frozen; an upgrade requires review because the runner expects 0.1.5. Recheck release assets and checksums before building. Live execution requires explicit approval.
 
 Follow [GOLD](../GOLD.md), [protocol](PROTOCOL.md), and [HARNESS](../HARNESS.md). Start with **five fresh paired rounds**: 13 one-shots then 2 uncapped 15-turn sequences per round, in suite-file order, both clients. That's 65 one-shots and 10 sequences per client. Five is the floor: before publication check the protocol's paired log-cost SE ≤ 0.05 target; if not met, agree on additional paired rounds. Use frozen prompts/tests, medium reasoning, 300K context and each client's own same-plan ChatGPT login. Octomind uses shipped developer + octofs; Freehand uses its own tools (no octofs wiring). The runner applies the seal, clean workspace, 24 GiB/container and no swap.
 
 ## 1. Verify the checkout and reserve the evidence location
 
 Later, on `ssh dev`, use a dedicated Bash 4.4+ session with tracing off. Use the approved secret loader for the live stage only; never print credentials or inspect auth payloads. Keep the same shell for the blocks below.
+
+`15f15c4584961db2ef6e024d49d0f360bc4452c5` is the frozen build base, not the runtime revision. Its Octomind config (schema 38) fails validation on a read-only mount with Octomind 0.82.0. Before preflight, obtain approval for one clean, single-parent commit directly on that base containing only the pinned Dockerfile, this handoff, and the exact verified schema-39 config. The campaign records that actual commit in `$state/revision`; launch and resume must match it. Uncommitted inputs do not qualify.
 
 ```bash
 set +x
@@ -16,15 +18,33 @@ umask 077
 cd /home/box/work/muvon/octobench
 export PYTHONDONTWRITEBYTECODE=1
 check_inputs() {
-  local head entry extras
-  local -a paths=(AGENTS.md scripts/ cli/ cases/ configs/ providers/ runners/ judges/ scoring/ benchmarks/ tests/)
-  head=$(git rev-parse HEAD) || return
-  if [[ "$head" != d35aebacecb2696be3d4176d8963f6f2d8d2e412 ]]; then
-    printf 'Unexpected HEAD: %s\n' "$head" >&2
+  local base=15f15c4584961db2ef6e024d49d0f360bc4452c5
+  local head ancestry changes config_blob dockerfile_blob entry extras
+  local -a paths=(AGENTS.md scripts/ cli/ cases/ configs/ providers/ runners/ judges/ scoring/ benchmarks/ tests/
+    docker/Dockerfile.agent docs/gold/astra-6.3-octomind-freehand-handoff.md)
+  head=$(git rev-parse --verify HEAD) || return
+  if [[ "$head" != "$1" ]]; then
+    printf 'Unexpected HEAD: %s (campaign requires %s)\n' "$head" "$1" >&2
     return 1
   fi
-  git diff --no-ext-diff --exit-code HEAD -- "${paths[@]}" || return
-  git diff --no-ext-diff --cached --exit-code HEAD -- "${paths[@]}" || return
+  ancestry=$(git rev-list --parents -n 1 "$head") || return
+  if [[ "$ancestry" != "$head $base" ]]; then
+    printf 'HEAD must be a single-parent commit directly on %s: %s\n' "$base" "$head" >&2
+    return 1
+  fi
+  changes=$(git diff --no-ext-diff --no-renames --name-status "$base" "$head" | LC_ALL=C sort) || return
+  if [[ "$changes" != $'M\tconfigs/octomind/octomind.toml\nM\tdocker/Dockerfile.agent\nM\tdocs/gold/astra-6.3-octomind-freehand-handoff.md' ]]; then
+    printf 'Unexpected changes from the frozen build base:\n%s\n' "$changes" >&2
+    return 1
+  fi
+  config_blob=$(git rev-parse --verify "${head}:configs/octomind/octomind.toml") || return
+  dockerfile_blob=$(git rev-parse --verify "${head}:docker/Dockerfile.agent") || return
+  if [[ "$config_blob" != 5b33f603cce60cc1cef4712b8590d87deafb1e0e || "$dockerfile_blob" != b989f0cd6877debad7b991f70b62786a09665183 ]]; then
+    printf 'Unexpected runtime blobs: config=%s Dockerfile=%s\n' "$config_blob" "$dockerfile_blob" >&2
+    return 1
+  fi
+  git diff --no-ext-diff --exit-code "$head" -- "${paths[@]}" || return
+  git diff --no-ext-diff --cached --exit-code "$head" -- "${paths[@]}" || return
   while IFS= read -r entry || [[ -n "$entry" ]]; do
     extras=$(git ls-files --others -- "cases/dev/$entry/") || return
     if [[ -n "$extras" ]]; then
@@ -33,8 +53,11 @@ check_inputs() {
     fi
   done < configs/suites/gold.txt
 }
-check_inputs
+# Check the candidate HEAD before allocating fresh campaign state.
+revision=$(git rev-parse --verify HEAD)
+check_inputs "$revision"
 state=$(mktemp -d "$HOME/.cache/octobench/gold-astra63.XXXXXX")
+(set -o noclobber; printf '%s\n' "$revision" > "$state/revision")
 export GOLD_STATE="$state"
 model=gpt-6.3-astra
 py=.venv/bin/python
@@ -42,7 +65,6 @@ py=.venv/bin/python
 # Round, mode, item/sequence ID, retried client (tab-separated).
 touch "$state/timing-exclusions.tsv"
 printf 'Campaign evidence: %s\n' "$state"
-git rev-parse HEAD > "$state/revision"
 printf '%s  %s\n' 296abd4e834567eed83710e275364539042c50fde23ac4d90fb329abdae343aa \
   configs/suites/gold.txt > "$state/suite.sha256"
 sha256sum -c "$state/suite.sha256"
@@ -59,14 +81,14 @@ On `dev`, `.venv/bin/python` imported PyYAML **6.0.3** successfully; keep the im
 
 ## 2. Freeze and prove the image
 
-`octobench-agent:gold43` lacks Freehand. After both release assets and checksums are verified, build the pinned base and the inline Freehand image below. The derived build needs PyPI access; the wheel hash pins Freehand, not its transitive dependencies. Retain the pip install report and final immutable image ID; use that same image for both clients and every round.
+`octobench-agent:gold43` lacks Freehand. After verifying the Octomind and Besydr release tarballs against the SHA-256 values above and confirming the unchanged OctoFS release asset, build the pinned base and the inline Freehand image below. The derived build needs PyPI access; the wheel hash pins Freehand, not its transitive dependencies. Retain the pip install report and final immutable image ID; use that same image for both clients and every round.
 
 ```bash
 base_tag="octobench-agent:$(basename "$state")-base"
 final_tag="octobench-agent:$(basename "$state")"
-git show HEAD:docker/Dockerfile.agent |
-  docker build -f - -t "$base_tag" --build-arg OCTOMIND_VERSION=0.81.0 \
-    --build-arg OCTOFS_VERSION=0.31.0 --build-arg BESYDR_VERSION=0.12.1 docker
+git show "${revision}:docker/Dockerfile.agent" |
+  docker build -f - -t "$base_tag" --build-arg OCTOMIND_VERSION=0.82.0 \
+    --build-arg OCTOFS_VERSION=0.31.0 --build-arg BESYDR_VERSION=0.12.2 docker
 docker build -t "$final_tag" --build-arg "BASE=$base_tag" - <<'DOCKERFILE'
 ARG BASE
 FROM ${BASE}
@@ -82,7 +104,7 @@ printf '%s\n' "$GOLD_IMAGE" > "$state/image.id"
 docker run --rm --network none --entrypoint cat "$GOLD_IMAGE" \
   /opt/freehand-release/install.json > "$state/freehand-install.json"
 docker run --rm --network none --entrypoint bash "$GOLD_IMAGE" -euo pipefail -c '
-  for pin in octomind:0.81.0 octofs:0.31.0 besydr:0.12.1; do
+  for pin in octomind:0.82.0 octofs:0.31.0 besydr:0.12.2; do
     version=$("${pin%%:*}" --version)
     printf "%s\n" "$version"
     [[ " $version " == *" ${pin#*:} "* ]]
@@ -91,6 +113,11 @@ docker run --rm --network none --entrypoint bash "$GOLD_IMAGE" -euo pipefail -c 
   /opt/freehand-release/bin/python -m pip check
   /opt/freehand-release/bin/python -c "import freehand; assert freehand.__version__ == \"0.1.5\""
 '
+check_inputs "$revision"
+docker run --rm --network none \
+  --mount "type=bind,source=$PWD/configs/octomind/octomind.toml,target=/cfg/octomind.toml,readonly" \
+  -e OCTOMIND_CONFIG_PATH=/cfg/octomind.toml \
+  --entrypoint /usr/local/bin/octomind "$GOLD_IMAGE" config --validate
 ```
 
 Use a clean environment for preflight and launch. Bypass the host launcher: its `gold45` judge pins (Octomind 0.78.0, Besydr 0.9.0) are stale, and it sets shared state and a host OpenCode override. Extract both judge binaries from the final image and verify that the frozen config loads without migration; stop on incompatibility. Load secrets separately.
@@ -121,7 +148,7 @@ export FREEHAND_HOME="${FREEHAND_HOME:-$HOME/.freehand}" # dedicated benchmark l
 test -s "$FREEHAND_HOME/auth.json"
 test -s "$HOME/.config/octolib/chatgpt/auth.json"
 [[ "$FREEHAND_HOME" = /* ]]
-for pin in octomind:0.81.0 besydr:0.12.1; do
+for pin in octomind:0.82.0 besydr:0.12.2; do
   version=$("$state/judge-bin/${pin%%:*}" --version)
   printf '%s\n' "$version"
   [[ " $version " == *" ${pin#*:} "* ]]
@@ -150,7 +177,91 @@ if (__version__, c["model"], c["reasoning_effort"], c["context_window"],
 
 Root-owned `0600` logins are valid: check size on the host and readability/size only inside the final image via read-only bind mounts. Do not require host readability or change permissions. The scored runner uses its existing writable auth directory mounts for token rotation (`scripts/bench.sh:111–128`, `runners/executor.py:631–652`).
 
-Pin and record the tap commit and both embedding caches under this campaign's cache root; verify both `.warmed` stamps match the final image ID and expected model files are complete. If seeding is needed, `scripts/prepare_caches.sh "$GOLD_IMAGE"` is **live** (downloads + a model call), so run it only after approval, with the fresh root; inspect the warm log and actual cached files, not just stamps. Verify mirror coverage of the frozen SHAs and how mounts/egress are sealed. Check host capacity (`nproc` even, contiguous available CPUs starting at 0; two disjoint equal cpusets; enough available RAM for both caps plus host headroom; ≥100 GiB free at start, monitor through the run; runner stops sequences below 40 GiB).
+### Pin the Octomind tap and seed private caches
+
+The frozen config resolves `muvon/tap` to `github.com/muvon/octomind-tap` at `feature/flat-agents`. Approve the observed commit `a84f5852007aaa4fdd4b03ddd540ec93c9140ba0` before staging it; master (`4c383854b4ec2fdf7694e91adb0c6350ae95b53b`) is not a substitute. Freehand does not mount this tap. Restore this verifier, not the staging or warming blocks, when resuming.
+
+```bash
+check_campaign_cache() {
+  local campaign root tap head dirty image_id
+  campaign=$(realpath -e -- "${GOLD_STATE:?}") || return
+  root="$campaign/cache"
+  tap="$root/tap"
+  [[ "${OCTOBENCH_CACHE_ROOT:-}" == "$root" &&
+     "${OCTOBENCH_MODEL_CACHE:-}" == "$root/models" &&
+     "${OCTOMIND_TAP_CACHE:-}" == "$tap" &&
+     -z "${OCTOMIND_BIN:-}" ]] || { printf 'Unexpected campaign cache paths or Octomind override\n' >&2; return 1; }
+  [[ ! -L "$root" && ! -L "$tap" && ! -L "$tap/.git" && -d "$tap/.git" &&
+     ! -L "$root/models" && ! -L "$root/models/huggingface" &&
+     ! -L "$root/models/octolib" ]] || { printf 'Missing tap checkout or symlinked cache path\n' >&2; return 1; }
+  head=$(git -C "$tap" rev-parse --verify HEAD) || return
+  dirty=$(git -C "$tap" status --porcelain=v1 --untracked-files=all --ignored) || return
+  [[ "$head" == a84f5852007aaa4fdd4b03ddd540ec93c9140ba0 && -z "$dirty" &&
+     -f "$tap/agents/developer/default.toml" && ! -L "$tap/agents/developer/default.toml" &&
+     -s "$tap/agents/developer/default.toml" ]] || {
+    printf 'Wrong or dirty tap, or missing developer manifest: %s\n' "$head" >&2; return 1;
+  }
+  IFS= read -r image_id < "$campaign/image.id" || return
+  [[ "$image_id" =~ ^sha256:[0-9a-f]{64}$ && "${GOLD_IMAGE:-}" == "$image_id" ]] || {
+    printf 'Unexpected campaign image ID\n' >&2; return 1;
+  }
+  docker image inspect "$image_id" >/dev/null
+}
+```
+
+Only after approval, stage into the fresh campaign root. Do not reuse or update another checkout. The exact checkout must pass even if the branch tip has moved.
+
+```bash
+check_inputs "$revision"
+test "$OCTOBENCH_CACHE_ROOT" = "$(realpath -e -- "$state")/cache"
+test "$OCTOMIND_TAP_CACHE" = "$OCTOBENCH_CACHE_ROOT/tap"
+test ! -e "$OCTOBENCH_CACHE_ROOT"
+test ! -L "$OCTOBENCH_CACHE_ROOT"
+mkdir -- "$OCTOBENCH_CACHE_ROOT"
+git clone --no-checkout --single-branch --branch feature/flat-agents \
+  https://github.com/muvon/octomind-tap "$OCTOMIND_TAP_CACHE"
+git -C "$OCTOMIND_TAP_CACHE" checkout --detach a84f5852007aaa4fdd4b03ddd540ec93c9140ba0
+check_campaign_cache
+(set -o noclobber; git -C "$OCTOMIND_TAP_CACHE" rev-parse HEAD > "$state/tap.revision")
+```
+
+Make a private warmer and review its diff: only the clone/pull block may change. Warming downloads models and makes a model call; run only after separate live approval in the exclusive window. The helper uses a fixed container name, so require it to be idle and absent before warming.
+
+```bash
+"$py" - "$state" <<'PY'
+import sys
+from pathlib import Path
+
+source = Path("scripts/prepare_caches.sh").read_text()
+start = source.index('# --- tap: octomind\'s agent manifests')
+end = source.index("# --- models:", start)
+replacement = """# --- tap: verify the staged campaign checkout, never update it
+[[ "$TAP" == "$OCTOMIND_TAP_CACHE" && "$MODELS" == "$OCTOBENCH_MODEL_CACHE" &&
+   "$IMAGE" == "$GOLD_IMAGE" ]] || exit 1
+check_campaign_cache || exit 1
+
+"""
+with (Path(sys.argv[1]) / "prepare_caches.sh").open("x") as private:
+    private.write(source[:start] + replacement + source[end:])
+PY
+diff -u scripts/prepare_caches.sh "$state/prepare_caches.sh" || test "$?" -eq 1
+```
+
+After reviewing the diff and obtaining live approval:
+
+```bash
+check_inputs "$revision"
+check_campaign_cache
+test ! -e "$OCTOBENCH_MODEL_CACHE"
+warmer=$(docker ps -aq --filter 'name=^/octobench-cache-warm$')
+test -z "$warmer"
+(
+  export -f check_campaign_cache
+  bash "$state/prepare_caches.sh" "$GOLD_IMAGE"
+) 2>&1 | tee "$state/cache-warm.log"
+```
+
+Verify both `.warmed` stamps match the recorded image, inspect the log and actual model files, and verify mirror coverage and mount/egress sealing. Check host capacity (`nproc` even, contiguous available CPUs starting at 0; two disjoint equal cpusets; enough available RAM for both caps plus host headroom; ≥100 GiB free at start, monitor through the run; runner stops sequences below 40 GiB).
 
 ## 3. Materialize and inspect a temporary paired driver (no model calls)
 
@@ -281,11 +392,11 @@ Review `driver.diff` before use: it must stage the selected suite member, pass b
 
 ## 4. Release and launch gates (live later, separate approval)
 
-- Obtain an exclusive window; stage dedicated logins and OpenRouter credit for the three judge seats **and** Octomind supervisor/compaction. Verify real judge panel, both Astra requests, Freehand resume/counters and Octomind native octofs visibility in segregated smoke outputs (not canonical rounds). Freeze judge/image/config/cache after smoke; reject fallback routes, host binary overrides, schema migrations, short panels, or missing trace/counter evidence.
+- Obtain an exclusive window; stage dedicated logins and OpenRouter credit for the three judge seats **and** Octomind supervisor/compaction. Verify real judge panel, both Astra requests, Freehand resume/counters and, in the sealed Octomind smoke, require trace evidence that the effective `developer` came from the pinned tap with native octofs visible (not a fallback). Keep smoke outputs separate from canonical rounds. Freeze judge/image/config/cache after smoke; reject fallback routes, host binary overrides, schema migrations, short panels, or missing trace/counter evidence.
 - Run Gate V model-free proofs on the final image before scoring. Preseed mirrors and dependencies for an offline proof; otherwise verifiers may fetch. Keep the copies and all logs private and outside scored mounts. Review the copy diffs: the only change is to save each validation log and raw exit status before cleanup or overwrite, returning the original status to the verifier. Require three actual base failures and three gold passes for each scored item/turn, not setup or infrastructure failures; reconfirm sealing.
 
 ```bash
-check_inputs
+check_inputs "$revision"
 sha256sum -c "$state/suite.sha256"
 mkdir -m 700 "$state/proofs"
 "$py" - "$state/proofs" <<'PY'
@@ -331,7 +442,7 @@ done
 After reviewing both diffs, run the private copies:
 
 ```bash
-check_inputs
+check_inputs "$revision"
 sha256sum -c "$state/suite.sha256"
 while IFS= read -r entry || [[ -n "$entry" ]]; do
   case "$entry" in
@@ -366,8 +477,16 @@ Use the same input gate and return-code handling for fresh launch and resume:
 
 ```bash
 check_launch_inputs() {
+  local revision
   unset OCTOBENCH_ALLOW_HOSTS
-  check_inputs || return
+  IFS= read -r revision < "$state/revision" || return
+  check_inputs "$revision" || return
+  check_campaign_cache || return
+  local model_cache stamp
+  for model_cache in huggingface octolib; do
+    IFS= read -r stamp < "$OCTOBENCH_MODEL_CACHE/$model_cache/.warmed" || return
+    [[ "$stamp" == "$GOLD_IMAGE" ]] || { printf 'Wrong cache image stamp: %s\n' "$model_cache" >&2; return 1; }
+  done
   sha256sum -c "$state/suite.sha256" "$state/driver.sha256" "$state/judge.sha256"
 }
 run_paired() {
