@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The only supported way to start a benchmark run.
+# The only supported way to start a benchmark run. Requires Bash 4.0+.
 #
 # Every clean-bench campaign that produced unusable numbers did so because a
 # hand-written launcher forgot one export. This script owns those settings so a
@@ -67,11 +67,73 @@ esac
 need_env() {
   [ -n "${!1:-}" ] || { echo "FATAL: $1 is not set" >&2; exit 2; }
 }
-need_env OPENROUTER_API_KEY   # judge panel
-case "$CLIENT" in
-  claude)   need_env ANTHROPIC_API_KEY ;;
-  codex)    need_env OPENAI_API_KEY ;;
+need_env OPENROUTER_API_KEY   # judge panel, not passed to the isolated clients
+unset OCTOBENCH_CHATGPT_CLIENT
+case "$CLIENT:$MODEL" in
+  codex:gpt-6.3-astra|octomind:gpt-6.3-astra|pi:gpt-6.3-astra)
+    if ! chatgpt_login_path=$(.venv/bin/python -B - "$CLIENT" <<'PYEOF'
+import os
+import sys
+
+from runners.executor import (
+    OCTOMIND_ASTRA_AUX_KEYS,
+    codex_chatgpt_login_file,
+    octomind_chatgpt_login_dir,
+    pi_chatgpt_login_dir,
+)
+
+client = sys.argv[1]
+try:
+    print({
+        "codex": codex_chatgpt_login_file,
+        "octomind": octomind_chatgpt_login_dir,
+        "pi": pi_chatgpt_login_dir,
+    }[client]())
+    if client == "octomind":
+        for key in OCTOMIND_ASTRA_AUX_KEYS:
+            if not os.environ.get(key):
+                raise RuntimeError(f"{key} is not set")
+except RuntimeError as exc:
+    raise SystemExit(f"FATAL: {exc}") from None
+PYEOF
+    ); then
+      exit 2
+    fi
+    export OCTOBENCH_CHATGPT_CLIENT="$CLIENT"
+    ;;
+  claude:*) need_env ANTHROPIC_API_KEY ;;
+  codex:*)  need_env OPENAI_API_KEY ;;
 esac
+case "${OCTOBENCH_CHATGPT_CLIENT:-}" in
+  codex)
+    codex_bin=()
+    if [ -n "${CODEX_BIN:-}" ]; then
+      [ -x "$CODEX_BIN" ] || { echo "FATAL: CODEX_BIN is not executable" >&2; exit 2; }
+      codex_bin=(-v "$CODEX_BIN:/usr/local/bin/codex:ro")
+    fi
+    # Select the same login as the executor without mounting any host runtime state.
+    if ! login_status=$(docker run --rm --pull=never --network none \
+      -e CODEX_HOME=/root/.codex \
+      --mount "type=bind,src=$chatgpt_login_path,dst=/root/.codex/auth.json,readonly" \
+      "${codex_bin[@]}" --entrypoint /usr/local/bin/codex "$IMAGE" \
+      -c 'cli_auth_credentials_store="file"' login status 2>&1) ||
+      ! grep -Fxq 'Logged in using ChatGPT' <<<"$login_status"; then
+      echo "FATAL: the selected Codex binary did not recognize a ChatGPT login" >&2
+      exit 2
+    fi
+    ;;
+  pi)
+    export PI_MODELS_JSON="$REPO/configs/pi/models.json"
+    ;;
+esac
+# An operator records the live exact-model smoke; offline auth is not proof
+# that the ChatGPT account can serve this model without substitution.
+if [[ "${OCTOBENCH_CHATGPT_CLIENT:-}" = codex || "${OCTOBENCH_CHATGPT_CLIENT:-}" = pi ]] &&
+  [ "${OCTOBENCH_ASTRA_SMOKE:-}" != "$CLIENT:$IMAGE" ]; then
+  echo "FATAL: verify live ChatGPT inference on exact gpt-6.3-astra with the selected client/image before scoring" >&2
+  echo "       Then set OCTOBENCH_ASTRA_SMOKE=$CLIENT:$IMAGE" >&2
+  exit 2
+fi
 # The model's own provider key is named in configs/models.yaml, not here; a wrong
 # one surfaces immediately as a provider error on case 1.
 
@@ -128,24 +190,6 @@ if (__version__, cfg["model"], cfg["context_window"], cfg["auth"], cfg["provider
 print("Freehand", __version__, cfg["model"], sys.argv[3], cfg["context_window"], "ChatGPT login present")' "$MODEL" "$OCTOBENCH_CONTEXT_WINDOW" "$EFFORT" || exit 2
 fi
 
-# OpenRouter funds the judge panel AND octomind's supervisor/compression seats.
-# An exhausted balance is silent at the call site: the judge stores score 0 and
-# compaction no-ops until the context ceiling kills every remaining turn. One
-# campaign lost 17 turns and 33 judgments that way, so check the balance before
-# spending hours, not after.
-OR_ERR=$(curl -s -m 30 https://openrouter.ai/api/v1/chat/completions \
-  -H "Authorization: Bearer $OPENROUTER_API_KEY" -H "Content-Type: application/json" \
-  -d '{"model":"deepseek/deepseek-v4-flash-0731","messages":[{"role":"user","content":"ok"}],"max_tokens":1}' \
-  | .venv/bin/python -c 'import json,sys
-try:
-    print((json.load(sys.stdin).get("error") or {}).get("message", ""))
-except Exception as e:
-    print(f"unparseable response: {e}")')
-if [ -n "$OR_ERR" ]; then
-  echo "FATAL: OpenRouter is not usable — judge panel and octomind's supervisor/compression run on it" >&2
-  echo "       $OR_ERR" >&2
-  exit 2
-fi
 grep -q "^  $MODEL:" configs/models.yaml || { echo "FATAL: '$MODEL' is not in configs/models.yaml" >&2; exit 2; }
 [ -d "$HOME/.cache/octobench/models" ] || echo "WARNING: no warmed model cache — run scripts/prepare_caches.sh (sealed runs cannot fetch it)" >&2
 if [ "$CLIENT" = codex ]; then
@@ -216,7 +260,7 @@ PYEOF
     exit 2
   fi
   # Older images predate pi; without this every case records as an infra failure.
-  docker run --rm --entrypoint pi "$IMAGE" --version >/dev/null 2>&1 || {
+  docker run --rm --network none --entrypoint pi "$IMAGE" --version >/dev/null 2>&1 || {
     echo "FATAL: pi is not installed in $IMAGE" >&2; exit 2; }
 fi
 if [ "$CLIENT" = octomind ]; then
@@ -237,6 +281,22 @@ PYEOF
     exit 2
   fi
 fi
+# OpenRouter funds the host judge panel. Check it before the campaign:
+# an exhausted balance can silently store a score of 0.
+OR_ERR=$(curl -s -m 30 https://openrouter.ai/api/v1/chat/completions \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" -H "Content-Type: application/json" \
+  -d '{"model":"deepseek/deepseek-v4-flash-0731","messages":[{"role":"user","content":"ok"}],"max_tokens":1}' \
+  | .venv/bin/python -c 'import json,sys
+try:
+    print((json.load(sys.stdin).get("error") or {}).get("message", ""))
+except Exception as e:
+    print(f"unparseable response: {e}")')
+if [ -n "$OR_ERR" ]; then
+  echo "FATAL: OpenRouter is not usable — the host judge panel requires it" >&2
+  echo "       $OR_ERR" >&2
+  exit 2
+fi
+
 AVAIL=$(df --output=avail -BG . | tail -1 | tr -dc '0-9')
 [ "${AVAIL:-0}" -ge 15 ] || { echo "FATAL: only ${AVAIL}G free, need >=15G" >&2; exit 2; }
 

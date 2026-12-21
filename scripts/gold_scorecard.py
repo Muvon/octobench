@@ -12,7 +12,9 @@ with an ``-rN`` or ``-roundN`` suffix, for example
 the round boundary. Legacy directories without a round suffix are combined as
 round 1, which keeps the earlier published GOLD result layout readable.
 
-The report prints one Markdown table. ``--markers=GOLD`` also writes that table
+The report prints one Markdown table. Use ``--sequential`` for an internal,
+stdout-only comparison with descriptive duration, not for publication.
+``--markers=GOLD`` is incompatible with ``--sequential``; otherwise it writes the table
 between the GOLD markers in BENCHMARK.md, creating the block immediately
 after the GOLD section introduction when it is absent.
 """
@@ -25,9 +27,10 @@ import random
 import re
 import statistics
 import sys
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Dict, FrozenSet, Iterable, List, Literal, Optional, Set, Tuple
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
@@ -40,6 +43,10 @@ from scoring.efficiency import (  # noqa: E402
     relative_index_ratios,
     relative_indexes,
 )
+
+
+ReportMode = Literal["standard", "sequential"]
+Exclusion = Literal["infra", "timeout", "not_run"]
 
 
 @dataclass(frozen=True)
@@ -67,6 +74,8 @@ class Item:
     assisted: bool = False
     # Harness 0-100 time/cost score from scoring.compute_efficiency_score.
     efficiency_score: Optional[float] = None
+    missing_token_fields: FrozenSet[str] = frozenset()
+    exclusion: Optional[Exclusion] = None
 
     @property
     def total_tokens(self) -> int:
@@ -85,6 +94,7 @@ class Totals:
     reasoning: Optional[int]
     elapsed_ms: int
     total_tokens: int
+    missing_token_fields: FrozenSet[str]
 
 
 @dataclass(frozen=True)
@@ -189,15 +199,34 @@ def _tokens(block: object) -> Tuple[int, int, int, int]:
     return normalize_token_counts(block)
 
 
+def _missing_token_fields(block: dict) -> FrozenSet[str]:
+    # Normalization preserves the legacy numeric totals; sequential reports
+    # distinguish missing usage from measured zero.
+    return frozenset(
+        field for field, raw in (
+            ("fresh_input", "input"), ("cache_read", "cached_input"), ("output", "output"),
+        )
+        if block.get(raw) is None
+    )
+
+
 def _oneshot_item(record: dict, suite: Optional[Suite], results_path: Path) -> Optional[Item]:
     case_id = str(record["case_id"])
     # Suffixes start with "_"; unprefixed ids ("js_gemini_...") equal the suffix minus it.
     if suite and not any(f"_{case_id}".endswith(suffix) for suffix in suite.oneshot_suffixes):
         return None
     scoring = record.get("scoring") or {}
-    validate = (record.get("scripts") or {}).get("validate") or {}
+    scripts = record.get("scripts") or {}
+    validate = scripts.get("validate") or {}
+    setup_exit = (scripts.get("setup") or {}).get("exit_code")
+    exclusion: Optional[Exclusion] = None
+    if record.get("infra_failed") or record.get("container_oom_kills") or setup_exit not in (0, None):
+        exclusion = "infra"
+    elif record.get("timed_out"):
+        exclusion = "timeout"
     passed = not scoring.get("validation_failed", validate.get("exit_code", 1) != 0)
-    fresh, cache, output, reasoning = _tokens(record.get("tokens"))
+    token_block = record.get("tokens")
+    fresh, cache, output, reasoning = _tokens(token_block)
     record_dir = results_path.parent / case_id / str(record["setup"])
     reasoning_in_output = False
     if (record.get("tokens") or {}).get("reasoning") is None:
@@ -229,6 +258,8 @@ def _oneshot_item(record: dict, suite: Optional[Suite], results_path: Path) -> O
         ),
         reasoning_in_output=reasoning_in_output,
         efficiency_score=scoring.get("efficiency_score"),
+        missing_token_fields=_missing_token_fields(token_block),
+        exclusion=exclusion,
     )
 
 
@@ -255,7 +286,7 @@ def _safe_id(value: str) -> str:
 
 
 def _longrun_items(
-    record: dict, suite: Optional[Suite], results_path: Path
+    record: dict, suite: Optional[Suite], results_path: Path, *, mode: ReportMode = "standard"
 ) -> Iterable[Item]:
     sequence_id = str(record["sequence_id"])
     limit = None
@@ -270,6 +301,18 @@ def _longrun_items(
         if len(matches) > 1:
             raise ValueError(f"sequence matches multiple suite entries: {sequence_id}")
         limit = matches[0]
+    if mode == "sequential" and not record.get("turns") and (
+        record.get("error") == "setup_failed" or record.get("infra_failed")
+        or record.get("container_oom_kills")
+        or (record.get("setup") or {}).get("exit_code") not in (0, None)
+    ):
+        # A setup failure has no turn records; count the failed sequence, not invented turns.
+        yield Item(
+            key=f"sequence:{sequence_id}", kind="sequence", sequence_id=sequence_id,
+            passed=False, judge=None, cost=None, fresh_input=0, cache_read=0,
+            output=0, reasoning=None, elapsed_ms=0, efficiency=None, exclusion="infra",
+        )
+        return
     # Codex usage counters are cumulative per thread; per-turn values are deltas.
     codex_reasoning_seen: Dict[str, int] = {}
     gold_restored = False
@@ -298,10 +341,20 @@ def _longrun_items(
                 efficiency=None,
             )
             continue
-        fresh, cache, output, reasoning = _tokens(turn.get("tokens"))
+        token_block = turn.get("tokens")
+        fresh, cache, output, reasoning = _tokens(token_block)
         reasoning_in_output = False
         cost = turn.get("cost_usd")
         provider_block = turn.get("provider") or {}
+        exclusion: Optional[Exclusion] = None
+        if status == "not_run":
+            exclusion = "not_run"
+        elif turn.get("infra_failed") or record.get("container_oom_kills"):
+            exclusion = "infra"
+        elif status in {"killed_by_case_cap", "killed_by_sequence_cap"} or turn.get("timed_out"):
+            exclusion = "timeout"
+        elif provider_block.get("exit_code") not in (0, None):
+            exclusion = "infra"
         elapsed_ms = _elapsed_ms(
             provider_block.get("elapsed_ms"),
             f"{sequence_id} turn {turn_no}",
@@ -355,6 +408,8 @@ def _longrun_items(
             efficiency=efficiency,
             reasoning_in_output=reasoning_in_output,
             efficiency_score=(turn.get("scoring") or {}).get("efficiency_score"),
+            missing_token_fields=_missing_token_fields(token_block),
+            exclusion=exclusion,
             assisted=(
                 status != "not_run"
                 and (gold_restored or bool(turn.get("restored_dependencies")))
@@ -362,7 +417,9 @@ def _longrun_items(
         )
 
 
-def load_column(pattern: str, suite: Optional[Suite]) -> Dict[str, Dict[str, Item]]:
+def load_column(
+    pattern: str, suite: Optional[Suite], *, mode: ReportMode = "standard"
+) -> Dict[str, Dict[str, Item]]:
     rounds: Dict[str, Dict[str, Item]] = {}
     paths = [Path(path) for part in pattern.split() for path in sorted(glob.glob(part))]
     for path in paths:
@@ -373,7 +430,7 @@ def load_column(pattern: str, suite: Optional[Suite]) -> Dict[str, Dict[str, Ite
                 if item is not None:
                     items[item.key] = item
             elif "sequence_id" in record:
-                for item in _longrun_items(record, suite, path):
+                for item in _longrun_items(record, suite, path, mode=mode):
                     items[item.key] = item
     return rounds
 
@@ -395,6 +452,9 @@ def _totals(items: Iterable[Item]) -> Totals:
         ),
         elapsed_ms=sum(item.elapsed_ms for item in materialized),
         total_tokens=sum(item.total_tokens for item in materialized),
+        missing_token_fields=frozenset(
+            field for item in materialized for field in item.missing_token_fields
+        ),
     )
 
 
@@ -773,28 +833,10 @@ def _matched_keys(
     return matched
 
 
-def _metric_rows(
-    columns: List[Tuple[str, Dict[str, Dict[str, Item]]]]
-) -> List[Tuple[str, List[str]]]:
-    matched = _matched_keys(columns)
-    rows: List[Tuple[str, List[str]]] = []
-    all_stats: Dict[str, List[RoundStats]] = {}
-    all_items: Dict[str, List[List[Item]]] = {}
-    matched_totals: Dict[str, List[Totals]] = {}
-    for label, rounds in columns:
-        all_items[label] = [
-            [item for item in items.values() if item.kind != "unscored"]
-            for _round, items in sorted(rounds.items())
-        ]
-        all_stats[label] = [
-            _round_stats(items.values()) for _round, items in sorted(rounds.items())
-        ]
-        matched_totals[label] = [
-            _totals(rounds[round_id][key] for key in keys)
-            for round_id, keys in sorted(matched.items())
-            if round_id in rounds
-        ]
-
+def _relative_rows(
+    columns: List[Tuple[str, Dict[str, Dict[str, Item]]]],
+    matched: Dict[str, Set[str]],
+) -> Tuple[Tuple[str, List[str]], List[Tuple[str, List[str]]]]:
     relative_cost: Dict[str, List[Optional[float]]] = {
         label: [] for label, _rounds in columns
     }
@@ -874,49 +916,7 @@ def _metric_rows(
             for label, rounds in columns
         }
     )
-
-    rows.append(("rounds", [str(len(rounds)) if rounds else "-" for _label, rounds in columns]))
-    rows.append((
-        "solve — one-shot pass rate",
-        [_oneshot_summary(all_stats[label]) for label, _rounds in columns],
-    ))
-    rows.append((
-        "solve — long-run mean sequence pass rate",
-        [_longrun_summary(all_stats[label]) for label, _rounds in columns],
-    ))
-    rows.append((
-        "solve — long-run turns passed/total",
-        [_turn_summary(all_stats[label]) for label, _rounds in columns],
-    ))
-    rows.append((
-        "solve — assisted long-run turns passed/total",
-        [_assisted_summary(all_stats[label]) for label, _rounds in columns],
-    ))
-    rows.append((
-        "not scored — long-run turns",
-        [_unscored_summary(all_stats[label]) for label, _rounds in columns],
-    ))
-    rows.append((
-        "diagnostic only — judge mean (one-shots)",
-        [
-            _mean_range(
-                (stat.judge_mean for stat in all_stats[label] if stat.judge_mean is not None),
-                _number,
-            )
-            for label, _rounds in columns
-        ],
-    ))
-    rows.append((
-        "diagnostic only — harness efficiency score (0–100)",
-        [
-            _optional_summary(
-                (stat.efficiency_score_mean for stat in all_stats[label]),
-                _number,
-            )
-            for label, _rounds in columns
-        ],
-    ))
-    rows.append((
+    headline = (
         "efficiency-only headline — matched work cost/time index",
         [
             _optional_summary(
@@ -930,78 +930,8 @@ def _metric_rows(
             )
             for label, _rounds in columns
         ],
-    ))
-    all_attempt_metrics = [
-        ("cost per solve", _cost_per_solve, _dollars),
-        ("wall time per solve", _wall_time_per_solve, _precise_hours),
-        ("tokens per solve", _tokens_per_solve, _tokens_count),
-        ("burn rate", _burn_rate, _dollars_per_hour),
-        ("active share", _active_share, _percent),
-        ("idle time", _idle_ms, _hours),
-        ("own-job wait", _own_job_ms, _precise_hours),
-        ("stuck wait", _stuck_wait_ms, _precise_hours),
-        ("waste share", _waste_share, _percent),
-        ("mean tail after final answer", _mean_tail_ms, _seconds),
-    ]
-    for name, calculate, formatter in all_attempt_metrics:
-        rows.append((
-            f"efficiency — all attempts — {name}",
-            [
-                _optional_summary(
-                    (calculate(items) for items in all_items[label]), formatter
-                )
-                for label, _rounds in columns
-            ],
-        ))
-    rows.append((
-        "efficiency — all attempts — longest silent gap",
-        [
-            _silent_gap_summary(all_items[label])
-            for label, _rounds in columns
-        ],
-    ))
-
-    total_fields = [
-        ("cost", None, _cost_summary),
-        ("fresh input tokens", "fresh_input", lambda values: _mean_range(values, _tokens_count)),
-        ("cache read tokens", "cache_read", lambda values: _mean_range(values, _tokens_count)),
-        ("output tokens", "output", lambda values: _mean_range(values, _tokens_count)),
-        (
-            "reasoning tokens (codex: subset of output)",
-            "reasoning",
-            lambda values: _optional_summary(values, _tokens_count),
-        ),
-        ("total tokens", "total_tokens", lambda values: _mean_range(values, _tokens_count)),
-        ("agent time", "elapsed_ms", lambda values: _mean_range(values, _hours)),
-    ]
-    for scope, by_label in (
-        (
-            "all attempts",
-            {label: [stat.totals for stat in all_stats[label]] for label, _ in columns},
-        ),
-        ("matched work", matched_totals),
-    ):
-        if scope == "matched work":
-            rows.append((
-                "efficiency — matched work items",
-                [
-                    _mean_range(
-                        (total.item_count for total in by_label[label]),
-                        lambda value: f"{value:.1f}",
-                    )
-                    for label, _rounds in columns
-                ],
-            ))
-        for name, attribute, summarize in total_fields:
-            cells = []
-            for label, _rounds in columns:
-                totals = by_label[label]
-                if attribute is None:
-                    cells.append(summarize(totals))
-                else:
-                    cells.append(summarize(getattr(total, attribute) for total in totals))
-            rows.append((f"efficiency — {scope} — {name}", cells))
-
+    )
+    rows: List[Tuple[str, List[str]]] = []
     rows.append((
         "efficiency — matched work — relative cost index",
         [
@@ -1044,18 +974,272 @@ def _metric_rows(
             for label, _rounds in columns
         ],
     ))
+    return headline, rows
+
+
+def _metric_rows(
+    columns: List[Tuple[str, Dict[str, Dict[str, Item]]]],
+    *,
+    mode: ReportMode = "standard",
+) -> List[Tuple[str, List[str]]]:
+    excluded = {}
+    all_attempt_totals: Dict[str, List[Totals]] = {}
+    if mode == "sequential":
+        observed_total = len({
+            (round_id, key)
+            for _, rounds in columns
+            for round_id, items in rounds.items()
+            for key, item in items.items()
+            if item.kind in {"oneshot", "longrun"}
+        })
+        excluded = {
+            label: Counter(item.exclusion for items in rounds.values() for item in items.values())
+            for label, rounds in columns
+        }
+        scored_columns = [
+            (label, {
+                round_id: {key: item for key, item in items.items() if item.exclusion is None}
+                for round_id, items in rounds.items()
+            })
+            for label, rounds in columns
+        ]
+    else:
+        scored_columns = columns
+    matched = _matched_keys(scored_columns)
+    if mode == "standard":
+        headline, relative_rows = _relative_rows(columns, matched)
+    rows: List[Tuple[str, List[str]]] = []
+    all_stats: Dict[str, List[RoundStats]] = {}
+    all_items: Dict[str, List[List[Item]]] = {}
+    matched_totals: Dict[str, List[Totals]] = {}
+    for label, rounds in columns:
+        all_items[label] = [
+            [
+                replace(item, passed=False)
+                if mode == "sequential" and item.exclusion and item.passed else item
+                for item in items.values()
+                if item.kind != "unscored" and (
+                    mode == "standard" or (item.kind != "sequence" and item.exclusion != "not_run")
+                )
+            ]
+            for _round, items in sorted(rounds.items())
+        ]
+    for label, rounds in scored_columns:
+        all_stats[label] = [
+            _round_stats(items.values()) for _round, items in sorted(rounds.items())
+        ]
+        all_attempt_totals[label] = (
+            [_totals(items) for items in all_items[label] if items]
+            if mode == "sequential" else [stat.totals for stat in all_stats[label]]
+        )
+        matched_totals[label] = [
+            _totals(rounds[round_id][key] for key in keys)
+            for round_id, keys in sorted(matched.items())
+            if round_id in rounds and (mode == "standard" or keys)
+        ]
+
+    rows.append(("rounds", [str(len(rounds)) if rounds else "-" for _label, rounds in columns]))
+    if mode == "sequential":
+        scored = {
+            label: sum(stat.oneshot_total + stat.longrun_turns_total for stat in all_stats[label])
+            for label, _ in columns
+        }
+        matched_total = sum(map(len, matched.values()))
+        rows.extend([
+            ("observed coverage — scored item-rounds", [
+                f"{scored[label]}/{observed_total}" for label, _ in columns
+            ]),
+            ("matched coverage — solved by every column", [
+                f"{matched_total}/{scored[label]}" for label, _ in columns
+            ]),
+        ])
+        for reason, name in (
+            ("infra", "unresolved infrastructure"),
+            ("timeout", "timeout"),
+            ("not_run", "not_run"),
+        ):
+            rows.append((f"{name} — item-rounds", [
+                str(excluded[label][reason]) for label, _ in columns
+            ]))
+    rows.append((
+        "solve — one-shot pass rate",
+        [_oneshot_summary(all_stats[label]) for label, _rounds in columns],
+    ))
+    rows.append((
+        "solve — long-run mean sequence pass rate",
+        [_longrun_summary(all_stats[label]) for label, _rounds in columns],
+    ))
+    rows.append((
+        "solve — long-run turns passed/total",
+        [_turn_summary(all_stats[label]) for label, _rounds in columns],
+    ))
+    rows.append((
+        "solve — assisted long-run turns passed/total",
+        [_assisted_summary(all_stats[label]) for label, _rounds in columns],
+    ))
+    rows.append((
+        "not scored — long-run turns",
+        [_unscored_summary(all_stats[label]) for label, _rounds in columns],
+    ))
+    rows.append((
+        "diagnostic only — judge mean (one-shots)",
+        [
+            _mean_range(
+                (stat.judge_mean for stat in all_stats[label] if stat.judge_mean is not None),
+                _number,
+            )
+            for label, _rounds in columns
+        ],
+    ))
+    rows.append((
+        "diagnostic only — harness efficiency score (0–100)",
+        [
+            _optional_summary(
+                (stat.efficiency_score_mean for stat in all_stats[label]),
+                _number,
+            )
+            for label, _rounds in columns
+        ],
+    ))
+    if mode == "standard":
+        rows.append(headline)
+    all_attempt_metrics = [
+        ("cost per solve", _cost_per_solve, _dollars),
+        ("wall time per solve", _wall_time_per_solve, _precise_hours),
+        ("tokens per solve", _tokens_per_solve, _tokens_count),
+        ("burn rate", _burn_rate, _dollars_per_hour),
+        ("active share", _active_share, _percent),
+        ("idle time", _idle_ms, _hours),
+        ("own-job wait", _own_job_ms, _precise_hours),
+        ("stuck wait", _stuck_wait_ms, _precise_hours),
+        ("waste share", _waste_share, _percent),
+        ("mean tail after final answer", _mean_tail_ms, _seconds),
+    ]
+    for name, calculate, formatter in all_attempt_metrics:
+        rows.append((
+            f"efficiency — all attempts — {name}",
+            [
+                _optional_summary(
+                    (
+                        None
+                        if mode == "sequential" and name == "tokens per solve"
+                        and any(item.missing_token_fields for item in items)
+                        else calculate(items)
+                        for items in all_items[label]
+                        if mode == "standard" or items
+                    ),
+                    formatter,
+                )
+                for label, _rounds in columns
+            ],
+        ))
+    rows.append((
+        "efficiency — all attempts — longest silent gap",
+        [
+            _silent_gap_summary(all_items[label])
+            for label, _rounds in columns
+        ],
+    ))
+
+    total_fields = [
+        ("cost", None, _cost_summary),
+        ("fresh input tokens", "fresh_input", lambda values: _mean_range(values, _tokens_count)),
+        ("cache read tokens", "cache_read", lambda values: _mean_range(values, _tokens_count)),
+        ("output tokens", "output", lambda values: _mean_range(values, _tokens_count)),
+        (
+            "reasoning tokens (codex: subset of output)",
+            "reasoning",
+            lambda values: _optional_summary(values, _tokens_count),
+        ),
+        ("total tokens", "total_tokens", lambda values: _mean_range(values, _tokens_count)),
+        (
+            "agent time", "elapsed_ms",
+            lambda values: _mean_range(values, _precise_hours if mode == "sequential" else _hours),
+        ),
+    ]
+    for scope, by_label in (
+        ("all attempts", all_attempt_totals),
+        ("matched work", matched_totals),
+    ):
+        if scope == "matched work":
+            rows.append((
+                "efficiency — matched work items",
+                [
+                    _mean_range(
+                        (total.item_count for total in by_label[label]),
+                        lambda value: f"{value:.1f}",
+                    )
+                    for label, _rounds in columns
+                ],
+            ))
+        for name, attribute, summarize in total_fields:
+            cells = []
+            for label, _rounds in columns:
+                totals = by_label[label]
+                if attribute is None:
+                    cells.append(summarize(totals))
+                elif mode == "sequential" and attribute in {
+                    "fresh_input", "cache_read", "output", "total_tokens",
+                }:
+                    cells.append(_optional_summary(
+                        (
+                            None
+                            if attribute in total.missing_token_fields
+                            or (attribute == "total_tokens" and total.missing_token_fields)
+                            else getattr(total, attribute)
+                            for total in totals
+                        ),
+                        _tokens_count,
+                    ))
+                else:
+                    cells.append(summarize(getattr(total, attribute) for total in totals))
+            rows.append((f"efficiency — {scope} — {name}", cells))
+
+    if mode == "standard":
+        rows.extend(relative_rows)
     return rows
 
 
-def render(columns: List[Tuple[str, Dict[str, Dict[str, Item]]]]) -> str:
+def render(
+    columns: List[Tuple[str, Dict[str, Dict[str, Item]]]],
+    *,
+    mode: ReportMode = "standard",
+) -> str:
+    if mode == "sequential":
+        columns = [
+            (label, {round_id: items for round_id, items in rounds.items() if items})
+            for label, rounds in columns
+        ]
     if not any(rounds for _label, rounds in columns):
         raise SystemExit("no records matched")
     lines = [
         "| metric | " + " | ".join(label for label, _rounds in columns) + " |",
         "|---" * (len(columns) + 1) + "|",
     ]
-    for metric, cells in _metric_rows(columns):
+    for metric, cells in _metric_rows(columns, mode=mode):
         lines.append(f"| {metric} | " + " | ".join(cells) + " |")
+    if mode == "sequential":
+        return "\n".join([
+            "### Internal sequential GOLD comparison — not for publication",
+            "",
+            *lines,
+            "",
+            "_Solve rates and totals describe retained records only, not a complete GOLD campaign. "
+            "Observed coverage is scored item-rounds over the union of retained one-shot and "
+            "scorable-turn records, including exclusions; records missing from all columns are "
+            "not visible. Matched coverage counts item-rounds solved by every column over "
+            "that column’s scored count. Infrastructure failures, timeouts and not_run records "
+            "are not scored or matched. A failed sequence setup with no turns counts once as "
+            "infrastructure, not as a turn. All-attempt totals retain recorded spending and "
+            "duration for infrastructure failures and timeouts. Unscored turns are excluded; "
+            "assisted turns are included and listed separately. Totals are per-round means "
+            "(min–max); matched "
+            "totals omit rounds with no common solves. Tokens are fresh input + cache read + "
+            "output, plus separately reported reasoning; Codex output includes its reasoning. "
+            "Missing client evidence is UNKNOWN. Agent time is descriptive wall-clock time "
+            "excluding setup, validation, and judging; sequential runs do not control for "
+            "provider latency drift._",
+        ])
     lines.extend([
         "",
         "_Most totals and all-attempt metrics are per-round means (min–max); pooled rates and "
@@ -1128,8 +1312,12 @@ def _write_marker_block(marker: str, report: str) -> None:
 def main() -> None:
     suite_name: Optional[str] = None
     marker: Optional[str] = None
+    mode: ReportMode = "standard"
     raw_columns: List[Tuple[str, str]] = []
     for argument in sys.argv[1:]:
+        if argument == "--sequential":
+            mode = "sequential"
+            continue
         if argument.startswith("--suite="):
             suite_name = argument.split("=", 1)[1]
             continue
@@ -1137,14 +1325,19 @@ def main() -> None:
             marker = argument.split("=", 1)[1]
             continue
         label, separator, pattern = argument.partition("=")
-        if not separator or not label or not pattern:
+        if argument.startswith("--") or not separator or not label or not pattern:
             raise SystemExit(f"invalid column argument: {argument}\n\n{__doc__}")
         raw_columns.append((label, pattern))
+    if mode == "sequential":
+        if marker is not None:
+            raise SystemExit("--sequential is stdout-only and cannot be used with --markers")
+        if len({label for label, _ in raw_columns}) != len(raw_columns):
+            raise SystemExit("--sequential requires unique column labels")
     if not raw_columns:
         raise SystemExit(__doc__)
     suite = _load_suite(suite_name) if suite_name else None
-    columns = [(label, load_column(pattern, suite)) for label, pattern in raw_columns]
-    report = render(columns)
+    columns = [(label, load_column(pattern, suite, mode=mode)) for label, pattern in raw_columns]
+    report = render(columns, mode=mode)
     print(report)
     if marker:
         _write_marker_block(marker, report)

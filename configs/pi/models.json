@@ -1,5 +1,18 @@
 {
   "providers": {
+    "openai-codex": {
+      "api": "openai-codex-responses",
+      "baseUrl": "https://chatgpt.com/backend-api",
+      "models": [
+        {
+          "id": "gpt-6.3-astra",
+          "name": "GPT-6.3 Astra",
+          "reasoning": true,
+          "contextWindow": 300000,
+          "maxTokens": 32000
+        }
+      ]
+    },
     "zai": {
       "baseUrl": "https://api.z.ai/api/coding/paas/v4",
       "api": "openai-completions",

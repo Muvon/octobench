@@ -118,10 +118,11 @@ class PiProvider(Provider):
         reasoning_effort: Optional[str] = None,
     ) -> ProviderRunResult:
         if reasoning_effort is not None:
-            raise ValueError(
-                "pi provider has no reasoning_effort wiring; "
-                "pin it with a :<level> suffix on the model in configs/models.yaml"
-            )
+            model, _, suffix = provider_model.rpartition(":")
+            if suffix in {"off", "minimal", "low", "medium", "high", "xhigh", "max"} and model:
+                if suffix != reasoning_effort:
+                    raise ValueError("pi model thinking suffix conflicts with reasoning_effort")
+                provider_model = model
         cmd = [
             "pi",
             "--mode",
@@ -136,6 +137,8 @@ class PiProvider(Provider):
             "--model",
             provider_model,
         ]
+        if reasoning_effort is not None:
+            cmd += ["--thinking", reasoning_effort]
         if os.environ.get("OCTOBENCH_NATIVE_CODE_MODE") == "1":
             cmd += ["-e", "builtin:codemode", "--tools", "+codemode"]
         if resume_session_id:

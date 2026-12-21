@@ -6,7 +6,9 @@ import json
 import os
 import signal
 import shutil
+import stat
 import subprocess
+import sys
 import threading
 import time
 from abc import ABC, abstractmethod
@@ -64,6 +66,134 @@ AUTH_ENV_KEYS = [
     "ALIBABA_API_KEY",
     "ALIBABA_API_URL",
 ]
+
+# Frozen Astra compression and Besydr model/decision providers; judges run on the host.
+OCTOMIND_ASTRA_AUX_KEYS = ("ISOQUANT_API_KEY", "TYPESAFE_API_KEY")
+
+
+def octomind_chatgpt_login_dir() -> Path:
+    home = Path.home() / ".config" / "octolib" / "chatgpt"
+    try:
+        directory = home.lstat()
+        auth = (home / "auth.json").lstat()
+        if not stat.S_ISDIR(directory.st_mode) or not stat.S_ISREG(auth.st_mode) or not auth.st_size:
+            raise ValueError
+    except (OSError, ValueError):
+        raise RuntimeError(
+            "Octomind needs its own ChatGPT login in ~/.config/octolib/chatgpt/auth.json"
+        ) from None
+    return home.resolve()
+
+
+CODEX_CHATGPT_HOME = "/root/.codex"
+CODEX_CHATGPT_LEASE = ".octobench-active"
+CODEX_CHATGPT_LOGIN_ERROR = "Codex needs an OAuth-only ChatGPT login in ~/.codex/auth.json"
+
+# Also run after refresh, as container root, before returning the rotated file.
+CODEX_CHATGPT_AUTH_CHECK = """
+import json
+import stat
+import sys
+from pathlib import Path
+
+auth = Path(sys.argv[1])
+try:
+    metadata = auth.lstat()
+    if (not stat.S_ISREG(metadata.st_mode) or stat.S_IMODE(metadata.st_mode) != 0o600
+            or metadata.st_nlink != 1):
+        raise ValueError
+    login = json.loads(auth.read_text(encoding="utf-8"))
+    if (
+        not isinstance(login, dict)
+        or login.get("auth_mode") not in (None, "chatgpt")
+        or login.get("OPENAI_API_KEY")
+        or not isinstance(login.get("tokens"), dict)
+        or not all(isinstance(login["tokens"].get(k), str) and login["tokens"][k]
+                   for k in ("access_token", "refresh_token"))
+    ):
+        raise ValueError
+except (OSError, ValueError):
+    raise SystemExit(1) from None
+"""
+CODEX_CHATGPT_SETTLE = CODEX_CHATGPT_AUTH_CHECK + """
+import os
+import shutil
+
+os.chown(auth, int(sys.argv[2]), int(sys.argv[3]), follow_symlinks=False)
+for path in auth.parent.iterdir():
+    if path == auth:
+        continue
+    if stat.S_ISDIR(path.lstat().st_mode):
+        shutil.rmtree(path)
+    else:
+        path.unlink()
+"""
+
+
+def codex_chatgpt_login_file() -> Path:
+    auth = Path.home() / ".codex" / "auth.json"
+    lease = auth.parent / CODEX_CHATGPT_LEASE
+    if os.path.lexists(lease):
+        raise RuntimeError(f"Codex ChatGPT login is in use or needs recovery: {lease}")
+    try:
+        directory = auth.parent.lstat()
+        if (
+            not stat.S_ISDIR(directory.st_mode)
+            or directory.st_uid != os.getuid()
+            or directory.st_mode & 0o022
+        ):
+            raise ValueError
+        auth.lstat()
+    except (OSError, ValueError):
+        raise RuntimeError(CODEX_CHATGPT_LOGIN_ERROR) from None
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", CODEX_CHATGPT_AUTH_CHECK, str(auth)],
+        capture_output=True, check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(CODEX_CHATGPT_LOGIN_ERROR)
+    return auth
+
+
+def pi_chatgpt_login_dir() -> Path:
+    """Validate the dedicated directory that Pi locks and updates during refresh."""
+    home = Path(
+        os.environ.get("OCTOBENCH_PI_LOGIN_DIR")
+        or Path.home() / ".pi" / "octobench"
+    ).expanduser()
+    auth = home / "auth.json"
+    try:
+        directory = home.lstat()
+        file = auth.lstat()
+        if (
+            not stat.S_ISDIR(directory.st_mode)
+            or stat.S_IMODE(directory.st_mode) != 0o700
+            or not stat.S_ISREG(file.st_mode)
+            or stat.S_IMODE(file.st_mode) != 0o600
+            or file.st_nlink != 1
+            or {entry.name for entry in home.iterdir()} != {"auth.json"}
+        ):
+            raise ValueError
+        data = json.loads(auth.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or data.keys() != {"openai-codex"}:
+            raise ValueError
+        login = data["openai-codex"]
+        if not (
+            isinstance(login, dict)
+            and login.get("type") == "oauth"
+            and all(isinstance(login.get(key), str) and login[key] for key in ("access", "refresh"))
+            and type(login.get("expires")) in (int, float)
+            and -float("inf") < login["expires"] < float("inf")
+        ):
+            raise ValueError
+    except (OSError, ValueError):
+        raise RuntimeError(
+            "Pi needs a private, dedicated ChatGPT login directory "
+            "(default ~/.pi/octobench, mode 0700) with only auth.json "
+            "(mode 0600) containing openai-codex OAuth"
+        ) from None
+    return home.resolve()
+
 
 # Appended to the stderr of an agent run stopped by `case_timeout_s`; the
 # orchestrator keys on it to record the run as a timeout instead of an infra
@@ -463,6 +593,12 @@ class DockerExecutor(Executor):
                         f"extra mount {dest!r} needs an absolute container path and mode ro or rw"
                     )
         self._freehand = provider_name == "freehand"
+        self._chatgpt_client = (
+            provider_name
+            if provider_name in ("codex", "octomind", "pi")
+            and provider_name == os.environ.get("OCTOBENCH_CHATGPT_CLIENT")
+            else None
+        )
         self.image = image
         self._ws = Path(workspace).resolve()
         self._case_dir = Path(case_dir).resolve()
@@ -474,19 +610,29 @@ class DockerExecutor(Executor):
         self._mount_case = mount_case
         self._extra_mounts = list(extra_mounts or ())
         self._started = False
+        self._codex_runtime: Optional[Path] = None
         self._memory = os.environ.get("OCTOBENCH_DOCKER_MEMORY")
         self._mirror_urls: Dict[str, str] = {}
 
     def _ensure(self) -> None:
         if self._started:
             return
+        codex_login = codex_chatgpt_login_file() if self._chatgpt_client == "codex" else None
+        pi_login = pi_chatgpt_login_dir() if self._chatgpt_client == "pi" else None
+        octomind_login = (
+            octomind_chatgpt_login_dir() if self._chatgpt_client == "octomind" else None
+        )
+        isolated_auth = self._freehand or self._chatgpt_client is not None
         mirrors = os.environ.get("OCTOBENCH_GIT_MIRRORS")
         if mirrors is not None:
             if not mirrors:
                 raise RuntimeError("OCTOBENCH_GIT_MIRRORS must name a mirror directory")
             self._mirror_urls = git_mirror_urls(Path(mirrors).expanduser())
         env_args: List[str] = []
-        for k in ([] if self._freehand else AUTH_ENV_KEYS):
+        auth_keys: Sequence[str] = AUTH_ENV_KEYS if not isolated_auth else ()
+        if octomind_login is not None:
+            auth_keys = OCTOMIND_ASTRA_AUX_KEYS
+        for k in auth_keys:
             if os.environ.get(k) is not None:
                 env_args += ["-e", k]  # pass-through by name; value from host env
         # Diagnostics only: octomind's `--format=jsonl` mode suppresses its debug
@@ -570,7 +716,7 @@ class DockerExecutor(Executor):
         # octobench: codex profiles (configs/codex/<name>.config.toml), each mounted
         # into CODEX_HOME, where `codex -p <name>` looks for it.
         _cp = os.environ.get("CODEX_PROFILES_DIR")
-        if _cp:
+        if _cp and self._chatgpt_client is None:
             for profile in sorted(Path(_cp).resolve().glob("*.config.toml")):
                 mounts += ["-v", f"{profile}:/root/.codex/{profile.name}:ro"]
         # octobench: opencode is not baked into the image — binary and its
@@ -579,11 +725,14 @@ class DockerExecutor(Executor):
         if _oc and Path(_oc).exists():
             mounts += ["-v", f"{Path(_oc).resolve()}:/usr/local/bin/opencode:ro"]
         _occ = os.environ.get("OPENCODE_CONFIG_JSON")
-        if _occ and Path(_occ).exists():
+        if not isolated_auth and _occ and Path(_occ).exists():
             mounts += ["-v", f"{Path(_occ).resolve()}:"
                              "/root/.config/opencode/opencode.json:ro"]
         # octobench: pi is baked into the image; its model endpoints are not.
-        _pm = os.environ.get("PI_MODELS_JSON")
+        _pm = (
+            Path(__file__).resolve().parents[1] / "configs/pi/models.json"
+            if pi_login is not None else os.environ.get("PI_MODELS_JSON")
+        )
         if _pm and Path(_pm).exists():
             mounts += ["-v", f"{Path(_pm).resolve()}:/root/.pi/agent/models.json:ro"]
         # octobench: staged muvon tap mounted over the container tap cache so
@@ -592,7 +741,7 @@ class DockerExecutor(Executor):
         # staged copy is used as-is. Octomind reads taps under OCTOMIND_DATA_DIR,
         # which the state mounts above point at /octobench-state/octomind.
         _tap = os.environ.get("OCTOMIND_TAP_CACHE") or (DEFAULT_CACHE_ROOT / "tap")
-        if not self._freehand and _tap and Path(_tap).is_dir():
+        if (not isolated_auth or octomind_login is not None) and _tap and Path(_tap).is_dir():
             mounts += ["-v", f"{Path(_tap).resolve()}:{self.TAP}:ro"]
         # Per-run assets (a capability provider file, a tool bridge directory).
         # They ride after the tap so a provider file can be nested inside it.
@@ -641,15 +790,31 @@ class DockerExecutor(Executor):
             env_args += ["-e", "FREEHAND_HOME=/root/.freehand"]
             mounts += ["-v", f"{home}:/root/.freehand:rw", "-v", f"{config}:/root/.freehand/config.json:ro",
                        "--tmpfs", "/root/.freehand/sessions", "--tmpfs", "/root/.freehand/trace"]
-        codex_auth = Path.home() / ".codex" / "auth.json"
-        if not self._freehand and codex_auth.exists():
-            mounts += ["-v", f"{codex_auth}:/root/.codex/auth.json:rw"]
-        claude_creds = Path.home() / ".claude" / ".credentials.json"
-        if not self._freehand and claude_creds.exists():
-            mounts += ["-v", f"{claude_creds}:/root/.claude/.credentials.json:rw"]
-        octolib_chatgpt = Path.home() / ".config" / "octolib" / "chatgpt"
-        if not self._freehand and (octolib_chatgpt / "auth.json").exists():
-            mounts += ["-v", f"{octolib_chatgpt}:/root/.config/octolib/chatgpt:rw"]
+        if pi_login is not None:
+            # Pi locks the resolved auth path and rewrites it in place. Bind
+            # its parent so the lock is shared, but keep agent resources and
+            # per-run sessions outside the login directory.
+            mounts += ["-v", f"{pi_login}:/octobench-pi-login:rw"]
+        if codex_login is not None:
+            runtime = codex_login.parent / CODEX_CHATGPT_LEASE / "home"
+            mounts += [
+                "-v", f"{runtime}:{CODEX_CHATGPT_HOME}:rw",
+                "-v", f"{runtime / 'config.toml'}:{CODEX_CHATGPT_HOME}/config.toml:ro",
+            ]
+            env_args += ["-e", f"CODEX_HOME={CODEX_CHATGPT_HOME}"]
+        elif not isolated_auth:
+            codex_auth = Path.home() / ".codex" / "auth.json"
+            if codex_auth.exists():
+                mounts += ["-v", f"{codex_auth}:/root/.codex/auth.json:rw"]
+        if octomind_login is not None:
+            mounts += ["-v", f"{octomind_login}:/root/.config/octolib/chatgpt:rw"]
+        if not isolated_auth:
+            claude_creds = Path.home() / ".claude" / ".credentials.json"
+            if claude_creds.exists():
+                mounts += ["-v", f"{claude_creds}:/root/.claude/.credentials.json:rw"]
+            octolib_chatgpt = Path.home() / ".config" / "octolib" / "chatgpt"
+            if (octolib_chatgpt / "auth.json").exists():
+                mounts += ["-v", f"{octolib_chatgpt}:/root/.config/octolib/chatgpt:rw"]
 
         platform_args = ["--platform", self._platform] if self._platform else []
         # NET_ADMIN lets cli.main seal the container's egress for the agent phase
@@ -678,10 +843,43 @@ class DockerExecutor(Executor):
             "--name", self.name, "-w", self._workdir,
             *mounts, *env_args, self.image, "sleep", "infinity",
         ]
-        proc = subprocess.run(cmd, capture_output=True, text=True)
+        if codex_login is not None:
+            try:
+                runtime.parent.mkdir(mode=0o700)
+            except FileExistsError:
+                raise RuntimeError(f"Codex ChatGPT login is in use or needs recovery: {runtime.parent}") from None
+            try:
+                runtime.mkdir(mode=0o700)
+                (runtime.parent / "container").write_text(self.name + "\n", encoding="utf-8")
+                (runtime / "config.toml").write_text('cli_auth_credentials_store = "file"\n', encoding="utf-8")
+                # Rename on the same filesystem: the sole credential is never copied.
+                codex_login.rename(runtime / "auth.json")
+            except OSError:
+                raise RuntimeError(f"Could not claim Codex ChatGPT login; inspect {runtime.parent}") from None
+            self._codex_runtime = runtime
+        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
         if proc.returncode != 0:
-            raise RuntimeError(f"docker run failed for {self.name}: {proc.stderr.strip()}")
+            recovery = f"; Codex login needs recovery at {runtime.parent}" if codex_login else ""
+            raise RuntimeError(f"docker run failed for {self.name}: {proc.stderr.strip()}{recovery}")
         self._started = True
+        if codex_login is not None:
+            auth_check = subprocess.run(
+                ["docker", "exec", self.name, "python3", "-c", CODEX_CHATGPT_AUTH_CHECK,
+                 f"{CODEX_CHATGPT_HOME}/auth.json"],
+                capture_output=True, check=False,
+            )
+            if auth_check.returncode != 0:
+                self.close()
+                raise RuntimeError(CODEX_CHATGPT_LOGIN_ERROR)
+        if pi_login is not None:
+            link = subprocess.run(
+                ["docker", "exec", self.name, "ln", "-s", "/octobench-pi-login/auth.json",
+                 "/root/.pi/agent/auth.json"],
+                capture_output=True, text=True,
+            )
+            if link.returncode != 0:
+                self.close()
+                raise RuntimeError("could not attach the dedicated Pi ChatGPT login")
         if self._mirror_urls:
             probe = subprocess.run(
                 ["docker", "exec", self.name, "timeout", str(GIT_MIRROR_PROBE_TIMEOUT_S),
@@ -772,6 +970,35 @@ class DockerExecutor(Executor):
                     if line.startswith("oom_kill "))
 
     def close(self) -> None:
-        if self._started:
-            subprocess.run(["docker", "rm", "-f", self.name], capture_output=True, text=True)
+        if not self._started:
+            return
+        stopped = subprocess.run(
+            ["docker", "rm", "-f", self.name], capture_output=True, text=True, check=False,
+        )
+        runtime = self._codex_runtime
+        if runtime is not None:
+            if stopped.returncode != 0:
+                raise RuntimeError(f"Could not stop {self.name}; Codex login kept in {runtime.parent}")
             self._started = False
+            settled = subprocess.run(
+                ["docker", "run", "--rm", "--pull=never", "--network", "none", "--user", "0:0",
+                 "-v", f"{runtime}:{CODEX_CHATGPT_HOME}:rw", "--entrypoint", "python3", self.image,
+                 "-c", CODEX_CHATGPT_SETTLE, f"{CODEX_CHATGPT_HOME}/auth.json",
+                 str(os.getuid()), str(os.getgid())],
+                capture_output=True, check=False,
+            )
+            if settled.returncode != 0:
+                raise RuntimeError(f"Could not validate or settle Codex login; inspect {runtime.parent}")
+            try:
+                # Publish atomically without replacing a login made outside the benchmark.
+                # Both names refer to the same inode until the leased name is removed.
+                auth = runtime / "auth.json"
+                os.link(auth, runtime.parent.parent / "auth.json", follow_symlinks=False)
+                auth.unlink()
+                runtime.rmdir()
+                (runtime.parent / "container").unlink()
+                runtime.parent.rmdir()
+            except OSError:
+                raise RuntimeError(f"Could not return Codex login; inspect {runtime.parent}") from None
+            self._codex_runtime = None
+        self._started = False

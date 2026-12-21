@@ -1502,6 +1502,25 @@ def extract_codex(
     )
 
 
+def extract_freehand(
+    _record_dir: Path, wall_ms: int, incomplete: bool = False
+) -> EfficiencyMetrics:
+    # Retained Freehand results have wall time but no supported efficiency trace.
+    return _metrics(
+        wall_ms,
+        incomplete=incomplete,
+        model_ms=None,
+        tool_ms=None,
+        intervals=None,
+        own_job_intervals=None,
+        stuck_job_intervals=None,
+        run_window=None,
+        sum_fallback=False,
+        tail_ms=None,
+        calls=None,
+    )
+
+
 def extract_efficiency(
     provider: str,
     record_dir: Path,
@@ -1516,6 +1535,7 @@ def extract_efficiency(
         "claude": extract_claude,
         "codex": extract_codex,
         "pi": extract_pi,
+        "freehand": extract_freehand,
     }
     try:
         extractor = extractors[provider]

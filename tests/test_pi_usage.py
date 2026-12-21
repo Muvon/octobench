@@ -154,15 +154,40 @@ class PiRunTaskTest(unittest.TestCase):
         self.assertEqual(result.exit_code, 124)
         self.assertIn(marker, result.stderr)
 
-    def test_reasoning_effort_is_rejected(self) -> None:
-        with self.assertRaises(ValueError):
+    def test_shared_effort_applies_to_fresh_and_resumed_turns(self) -> None:
+        selector = "openai-codex/gpt-6.3-astra"
+        for resume in (None, "sid"):
+            with self.subTest(resume=resume):
+                executor = FakeExecutor(stream(assistant("done")))
+                PiProvider().run_task(
+                    "fix it", "/workspace", selector, "s", executor, resume, "medium"
+                )
+                self.assertEqual(executor.argv[6:10], ["--model", selector, "--thinking", "medium"])
+                if resume:
+                    self.assertEqual(executor.argv[-2:], ["--session", resume])
+
+    def test_effort_suffix_can_stand_alone_or_agree_with_shared_effort(self) -> None:
+        model = "openai-codex/gpt-6.3-astra"
+        selector = f"{model}:medium"
+        for effort, args in (
+            (None, ["--model", selector]),
+            ("medium", ["--model", model, "--thinking", "medium"]),
+        ):
+            executor = FakeExecutor(stream(assistant("done")))
+            PiProvider().run_task("fix it", "/workspace", selector, "s", executor, None, effort)
+            self.assertEqual(executor.argv[6:], args)
+
+    def test_non_thinking_model_suffix_remains_part_of_id(self) -> None:
+        selector = "openrouter/vendor/model:free"
+        executor = FakeExecutor(stream(assistant("done")))
+        PiProvider().run_task("fix it", "/workspace", selector, "s", executor, None, "medium")
+        self.assertEqual(executor.argv[6:], ["--model", selector, "--thinking", "medium"])
+
+    def test_conflicting_reasoning_effort_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "conflicts"):
             PiProvider().run_task(
-                prompt="fix it",
-                workdir="/workspace",
-                provider_model=MODEL,
-                session_name="s",
-                executor=FakeExecutor(""),
-                reasoning_effort="low",
+                "fix it", "/workspace", "openai-codex/gpt-6.3-astra:high",
+                "s", FakeExecutor(""), None, "medium",
             )
 
 
