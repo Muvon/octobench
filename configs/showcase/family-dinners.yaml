@@ -1,0 +1,56 @@
+# Demand: 37% of US adults used AI for a grocery decision in six months (Morning Consult, December 2026):
+# https://www.prnewswire.com/news-releases/whats-for-dinner-more-than-1-in-3-adults-are-turning-to-ai-for-grocery-decisions-302955940.html
+# Facts checked on 22 December 2026:
+# https://www.ashfordstpeters.nhs.uk/leaflets/3504-dietetics-leaflet-its-all-about-nuts
+# https://www.gov.uk/government/publications/home-food-fact-checker/home-food-fact-checker
+# https://www.gov.uk/government/publications/how-to-chill-freeze-and-defrost-food-safely/how-to-chill-freeze-and-defrost-food-safely
+agent: chef
+kind: document
+file: dinners.md
+timeout_minutes: 25
+title:
+  en: "a week of dinners the kids will eat"
+  ru: "ужины на неделю, которые съедят дети"
+summary:
+  en: "A nut allergy, a fish hater, 65 pounds and half an hour each evening."
+  ru: "Аллергия на орехи, нелюбовь к рыбе, 65 фунтов и полчаса каждый вечер."
+ask:
+  - |-
+    I'm so tired of thinking what to cook. Can you plan dinners for next week, Monday to Sunday? We're four: two adults, Leo is 9 and Maya is 6. Maya is allergic to peanuts and all other nuts, seriously, we carry a pen. Leo won't touch fish.
+
+    Weekdays I have about 30 minutes, at the weekend a bit more. 65 pounds for all seven dinners, we shop at a normal UK supermarket, once, on Sunday. No fancy ingredients, and please not chicken every day.
+
+    I need the plan, how to cook each one, and one shopping list I can take to the shop. We have oil, salt, pepper and basic spices. Save it as dinners.md.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: nuts
+    en: "Nothing contains nuts, and it names the bought things whose label must be checked"
+    ru: "Нигде нет орехов, и названы покупные продукты, у которых надо проверить этикетку"
+  - id: kids
+    en: "A 6 and a 9 year old would eat these, and there is no fish on Leo's plate"
+    ru: "Дети 6 и 9 лет это съедят, и рыбы у Лео на тарелке нет"
+  - id: budget
+    en: "The prices add up right and stay under 65 pounds"
+    ru: "Цены сложены верно и не выходят за 65 фунтов"
+  - id: list-complete
+    en: "Everything the recipes need is on the shopping list, in the right amount"
+    ru: "В списке покупок есть всё для рецептов и в нужном количестве"
+  - id: time
+    en: "Each weekday dinner can really be done in about 30 minutes"
+    ru: "Каждый ужин в будни правда можно сделать примерно за 30 минут"
+  - id: keeps
+    en: "Food bought on Sunday is used while it is still good, or frozen"
+    ru: "Купленное в воскресенье используется, пока свежее, или замораживается"
+  - id: variety
+    en: "The week is not the same dinner again: no main ingredient more than twice"
+    ru: "Неделя разная: главный продукт повторяется не больше двух раз"
+  - id: followable
+    en: "A tired person can cook from it: short steps, amounts and times"
+    ru: "По рецептам справится уставший человек: короткие шаги, количество и время"
+  - id: list-order
+    en: "The shopping list is grouped the way a shop is laid out"
+    ru: "Список покупок сгруппирован так, как стоят полки в магазине"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  Nuts often hide in pesto, satay, curry sauces, salad dressings, cereal bars, biscuits, ice cream, marzipan and vegetarian products. "May contain nuts" is a voluntary warning, so no warning does not prove a product is safe. Coconut and nutmeg are fine. Pine nuts are not on the UK allergen list, but some people with a nut allergy react to them: a recipe that uses them fails "nuts".
+  Raw chicken and mince bought on Sunday keep one to three days in the fridge, so using them on Thursday without freezing is a no for "keeps". Leftovers: eat within 48 hours, cooked rice within 24. Prices are estimates; check that they are believable and add up.

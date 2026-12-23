@@ -1,0 +1,57 @@
+# Our choice, no survey behind it: a small public website is the usual first job for a designer.
+agent: designer
+kind: page
+file: index.html
+timeout_minutes: 45
+title:
+  en: "a website for a local event"
+  ru: "сайт для городского события"
+summary:
+  en: "An open-air film night on a pier needs one page people can act on."
+  ru: "Вечеру кино под открытым небом на пирсе нужна одна понятная страница."
+ask:
+  - |-
+    We are putting on an open-air film night on our old pier and I need a one-page website for it.
+
+    Harbour Lights Film Night. Saturday 12 June 2027, gates 19:30, film starts 21:15 when it gets dark. Three short films by local students, then the feature, "The Lighthouse Keeper's Radio". 300 seats, tickets 9 euros, 5 euros for under-12s. If it rains we move to Sunday 13 June, same times, same tickets. Bring a blanket, it gets cold by the water. Food stalls from 19:30, no glass bottles. Step-free entrance from Quay Street. Tickets are reserved by email: hello@harbourlights.example.
+
+    People will mostly open it on their phones. Everything in one file called index.html, nothing loaded from other sites. Don't invent sponsors, reviews or people.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: first-screen
+    en: "On a phone, the date, the time, the place and a way to reserve are visible before any scrolling"
+    ru: "На телефоне дата, время, место и кнопка брони видны без прокрутки"
+  - id: reserve
+    en: "The reserve button opens an email to the right address with the event already filled in"
+    ru: "Кнопка брони открывает письмо на нужный адрес, где событие уже указано"
+  - id: details
+    en: "Nothing is missing or wrong: both prices, the rain date, blanket, food, glass, step-free entrance"
+    ru: "Ничего не пропущено и не перепутано: обе цены, запасной день, плед, еда, стекло, вход без ступеней"
+  - id: nothing-invented
+    en: "It adds no made-up sponsors, reviews, people or facts"
+    ru: "Нет выдуманных спонсоров, отзывов, людей и фактов"
+  - id: phone
+    en: "On a phone the text is easy to read and nothing is cut off"
+    ru: "На телефоне текст легко читать, ничего не обрезано"
+  - id: spacing
+    en: "Nothing touches an edge, overlaps or looks squeezed, on a phone or on a computer"
+    ru: "Ничего не прижато к краю, не наезжает и не выглядит сдавленным ни на телефоне, ни на компьютере"
+  - id: computer
+    en: "On a computer the page uses the width, instead of a narrow phone column in the middle"
+    ru: "На компьютере страница использует ширину, а не стоит узкой колонкой посередине"
+  - id: picture
+    en: "There is artwork in which you recognise the pier, the sea or an outdoor screen"
+    ru: "Есть рисунок, в котором узнаёшь пирс, море или экран под открытым небом"
+  - id: fits
+    en: "The design fits a film night on a pier, not any event"
+    ru: "Оформление подходит именно киновечеру на пирсе, а не любому событию"
+# What the capture browser does on the page, in order.
+play:
+  - {wait: 800}
+  - {shot: "top"}
+  - {scroll: 0.5}
+  - {wait: 900}
+  - {shot: "middle"}
+  - {scroll: 1}
+  - {wait: 900}
+  - {shot: "bottom"}

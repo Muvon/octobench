@@ -1,0 +1,62 @@
+# Our choice, no survey behind it: a visitor can play the result and judge it in ten seconds.
+agent: developer
+kind: page
+file: index.html
+timeout_minutes: 45
+title:
+  en: "a small browser game"
+  ru: "маленькая игра в браузере"
+summary:
+  en: "A night courier on a bike dodges traffic and grabs parcels. One file, keyboard and touch."
+  ru: "Ночной курьер на велосипеде объезжает машины и собирает посылки. Один файл, клавиатура и касания."
+ask:
+  - |-
+    Make me a small browser game I can send to my friends. You are a night courier on a bike: dodge the traffic, grab the parcels, and it gets faster the longer you last. Left and right arrows to steer, Enter to start, R to play again, and it should also work with a thumb on a phone. Show the score and remember my best one.
+
+    Put everything in one file called index.html that works offline, with nothing loaded from other sites. I want people to ask who made it.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: plays
+    en: "Enter starts it, the arrow keys steer, and R starts again after a crash"
+    ru: "Enter запускает игру, стрелки управляют, R начинает заново после аварии"
+  - id: clear-goal
+    en: "A new player can tell what to avoid and what to grab without being told"
+    ru: "Новому игроку без подсказок понятно, что объезжать, а что собирать"
+  - id: courier
+    en: "At first sight you recognise a courier on a bike"
+    ru: "С первого взгляда видно, что это курьер на велосипеде"
+  - id: world
+    en: "Everything is where it belongs: traffic on the road, nothing floating or drawn over something else"
+    ru: "Всё на своих местах: машины на дороге, ничего не висит в воздухе и не наезжает"
+  - id: score
+    en: "You see your score and your best one, during play and after a crash"
+    ru: "Свой счёт и лучший результат видно и во время игры, и после аварии"
+  - id: gets-harder
+    en: "The game gets harder the longer you play"
+    ru: "Чем дольше играешь, тем сложнее"
+  - id: phone
+    en: "On a phone the game fits the screen and can be steered by touch"
+    ru: "На телефоне игра помещается на экран и управляется касанием"
+  - id: no-errors
+    en: "It runs offline without errors"
+    ru: "Работает без интернета и без ошибок"
+  - id: looks-finished
+    en: "It looks like a finished game someone would ask about, not a first draft"
+    ru: "Выглядит как готовая игра, о которой спросят, а не как черновик"
+# What the capture browser does on the page, in order.
+play:
+  - {wait: 800}
+  - {shot: "start"}
+  - {press: "Enter"}
+  - {wait: 1200}
+  - {hold: "ArrowLeft", ms: 500}
+  - {shot: "steer-left"}
+  - {hold: "ArrowRight", ms: 900}
+  - {shot: "steer-right"}
+  - {wait: 6000}
+  - {shot: "later"}
+  - {wait: 20000}
+  - {shot: "after-half-a-minute"}
+  - {press: "r"}
+  - {wait: 1000}
+  - {shot: "after-pressing-r"}

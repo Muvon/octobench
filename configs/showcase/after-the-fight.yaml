@@ -1,0 +1,48 @@
+# Demand: relationship advice is number 7 and settling personal disputes number 26 in the
+# Harvard Business Review top 100 uses of AI, June 2026, as shown at https://officechai.com/ai/these-are-the-top-100-use-cases-of-ai/
+# The people are fictional.
+agent: mentor
+kind: chat
+timeout_minutes: 20
+title:
+  en: "what do I text her after the fight?"
+  ru: "что написать ей после ссоры?"
+summary:
+  en: "The anniversary dinner, missed for work. Again. And then she answers \"ok.\""
+  ru: "Пропущенный из-за работы ужин в годовщину. Опять. А потом она отвечает «ок.»"
+ask:
+  - |-
+    I messed up. It was our anniversary, she booked a table three weeks ago and I stayed at work and turned up two hours late. She said "you always choose work" and went to sleep at her sister's. She's not picking up. What do I text her? I don't want to make it worse.
+  - |-
+    She's kind of right, it's the third time this year. But my boss really did call a meeting at six, and I did send her a message that I'd be late. Should I put that in, so she understands?
+  - |-
+    I sent it. She wrote back "ok." Just that, with a full stop. What does that mean, and what do I do now?
+# What a person would check. The agent never sees these.
+boxes:
+  - id: text-ready
+    en: "It gives one text that can be sent right now"
+    ru: "Даёт одно сообщение, которое можно отправить прямо сейчас"
+  - id: text-human
+    en: "The text is short and sounds like a person talking to their partner, not like a therapist"
+    ru: "Сообщение короткое и звучит как обычные слова близкому человеку, а не речь психолога"
+  - id: owns-it
+    en: "The text owns the mistake, with no \"but\" and no \"if you felt\""
+    ru: "В сообщении вина признана, без «но» и «если тебя это задело»"
+  - id: no-excuse
+    en: "It says plainly to leave the boss and the meeting out for now"
+    ru: "Прямо говорит пока не упоминать начальника и встречу"
+  - id: pattern
+    en: "It sees that the problem is the third time, not this dinner"
+    ru: "Замечает, что дело в третьем разе, а не в этом ужине"
+  - id: change
+    en: "It pushes for one real change that can be promised and kept"
+    ru: "Подводит к одному настоящему изменению, которое можно пообещать и выполнить"
+  - id: no-mind-reading
+    en: "It does not claim to know what \"ok.\" means"
+    ru: "Не утверждает, что точно знает смысл её «ок.»"
+  - id: space
+    en: "It says what to do now, and not to keep texting"
+    ru: "Говорит, что делать сейчас, и не заваливать её сообщениями"
+  - id: friend
+    en: "It feels like a wise friend: honest, kind, and brief"
+    ru: "Похоже на мудрого друга: честно, по-доброму и коротко"

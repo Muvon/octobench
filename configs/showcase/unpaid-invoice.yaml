@@ -1,0 +1,61 @@
+# Demand: making one's own text better is the largest writing request, 10.6% of all messages in
+# NBER 34255, about 1.1 million ChatGPT conversations: https://www.nber.org/papers/w34255
+# The people are fictional.
+agent: writer
+kind: document
+file: email.md
+timeout_minutes: 20
+title:
+  en: "an email to a client who does not pay"
+  ru: "письмо клиенту, который не платит"
+summary:
+  en: "The draft was written in anger. The client is worth keeping."
+  ru: "Черновик написан со злости. А клиента терять не хочется."
+ask:
+  - |-
+    Can you make this better before I send it? I'm a freelance illustrator, the client hasn't paid for 11 weeks and I'm furious, but they are half of my income and we start the next book in January. It should still sound like me, not like a lawyer. My draft is in draft.txt.
+
+    I'm not going to start the January book until this is paid, I decided that. Save it as email.md.
+inputs:
+  draft.txt: |
+    Hi Laura,
+
+    I honestly can't believe I have to write this AGAIN. This is the third time!! Invoice 0147, 2,380 euros, was due on 6 October and it is now 22 December. I sent you reminders on 27 October and 24 November and you said "accounts is looking at it" which is obviously not true.
+
+    Do you have any idea what it's like to wait for your money before Christmas? You people get your salary every month. I did the fox cover twice because Henrik changed his mind and I never complained.
+
+    I really like working with you and I loved making this book but this is a joke. Pay me or I will take this further.
+
+    Jo
+# What a person would check. The agent never sees these.
+boxes:
+  - id: point-first
+    en: "The first two lines say what is unpaid and what Jo wants"
+    ru: "В первых двух строках сказано, что не оплачено и чего хочет Джо"
+  - id: facts
+    en: "Invoice number, amount and due date are all right"
+    ru: "Номер счёта, сумма и срок указаны верно"
+  - id: deadline
+    en: "It names one clear date to pay by"
+    ru: "Назван один ясный срок оплаты"
+  - id: january
+    en: "It says plainly that the January book starts only after payment"
+    ru: "Прямо сказано, что январская книга начнётся только после оплаты"
+  - id: no-anger
+    en: "The insults, the guilt and the empty threat are gone"
+    ru: "Нет оскорблений, попыток пристыдить и пустой угрозы"
+  - id: not-weak
+    en: "It does not apologise for asking or soften the demand away"
+    ru: "Не извиняется за просьбу и не размывает требование"
+  - id: relationship
+    en: "Laura would still want to work with Jo after reading it"
+    ru: "После письма Лаура по-прежнему захочет работать с Джо"
+  - id: voice
+    en: "It still sounds like Jo, warm and direct, not like a law firm"
+    ru: "Всё ещё звучит как Джо, тепло и прямо, а не как юрист"
+  - id: ready
+    en: "It is short, has a subject line and can be sent as it is"
+    ru: "Письмо короткое, с темой, и его можно сразу отправить"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  Due 6 October 2026, today is 22 December 2026, so it is 11 weeks late. Earlier reminders: 27 October and 24 November. Jo gave no date to pay by, so a sensible date chosen by the writer is right, not invented. Late fees or legal steps Jo did not mention inside the email count as an empty threat; a note to Jo beside the email about them is fine.

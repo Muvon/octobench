@@ -9,6 +9,8 @@ This file is the entrypoint for contributors and agents.
 - Read `docs/PROVIDER_INTERFACE.md` before implementing/changing providers.
 - Read `docs/HARNESS.md` before mining, constructing, running, auditing, or
   finalizing real-commit development cases for a requested client/model.
+- Read `docs/SHOWCASE.md` for the showcase: everyday requests to several models, judged
+  by checkboxes and shown on octomind-web.
 - Read `docs/ONESHOT.md` for one-shot cases and `docs/LONGRUN.md` for multi-turn
   sequences.
 
@@ -18,7 +20,7 @@ This file is the entrypoint for contributors and agents.
 - `providers/`: provider implementations (`claude`, `codex`, `octomind`) with shared interface; each runs its framework at its out-of-the-box default
 - `runners/`: `executor.py` (Host/Docker execution), `cli_runner.py` (judge invocation)
 - `docker/`: `Dockerfile.agent` (agent image for `--executor docker`), `Dockerfile.swebench` (per-instance derived image), `Dockerfile.tau2` + `tau2_bridge.py` (tau2-bench solo image + shell bridge)
-- `cli/`: `main.py` (local-case runner), `longrun.py` (multi-turn sequences), `swebench.py` (SWE-bench-Live runner), `bench.py` (unified multi-domain benchmark runner)
+- `cli/`: `main.py` (local-case runner), `longrun.py` (multi-turn sequences), `swebench.py` (SWE-bench-Live runner), `bench.py` (unified multi-domain benchmark runner), `showcase.py` (showcase: run, judge, export, upload)
 - `benchmarks/`: config-driven benchmark adapters (`qa`, `docker_task`, `swebench_live`) + matchers/constraint engine (`verify.py`); `ifbench_vendor/` (vendored allenai IFBench checkers); configs in `configs/benchmarks/*.yaml`
 - `judges/`: judge prompt + parsing
 - `scoring/`: metrics + aggregation; `scripts/summary.py`: comparison table

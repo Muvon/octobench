@@ -1,0 +1,52 @@
+# Demand: career advice is number 24 in the
+# Harvard Business Review top 100 uses of AI, June 2026, as shown at https://officechai.com/ai/these-are-the-top-100-use-cases-of-ai/
+# The person is fictional.
+agent: writer
+kind: document
+file: post.md
+timeout_minutes: 20
+title:
+  en: "a post after losing a job"
+  ru: "пост после увольнения"
+summary:
+  en: "Nine years, one video call, and now everyone on LinkedIn will read it."
+  ru: "Девять лет, один видеозвонок, и теперь это прочитают все в LinkedIn."
+ask:
+  - |-
+    I was laid off on Thursday, after nine years. Fourteen of us in one video call. I have to post something on LinkedIn because I need a new job by March, but everything I write sounds either pathetic or fake.
+
+    About me: I planned deliveries for a furniture company in Leeds. Last year I got our late deliveries down from 18% to 6%, mostly by calling the drivers every morning and listening. I want to do the same kind of work, Leeds or remote. I'm honestly a bit scared, and I'm proud of my team.
+
+    Write me one post, short enough that people read it. Save it as post.md.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: first-line
+    en: "The first line makes you want to read the next one"
+    ru: "После первой строки хочется читать дальше"
+  - id: ask
+    en: "It is clear which job, where and by when, and what a reader can do to help"
+    ru: "Понятно, какая работа, где и к какому сроку нужна и чем читатель может помочь"
+  - id: proof
+    en: "It uses the late deliveries, 18% down to 6%, and how it was done"
+    ru: "Рассказано про опоздания с 18% до 6% и как это получилось"
+  - id: dignity
+    en: "It is honest about how it feels, without pity or bitterness"
+    ru: "Честно о чувствах, без жалости к себе и без обиды"
+  - id: team
+    en: "The team gets a kind word"
+    ru: "О команде сказано доброе слово"
+  - id: no-cliches
+    en: "There is no LinkedIn cliché, such as \"thrilled\", \"new chapter\" or a row of hashtags"
+    ru: "Нет штампов LinkedIn: «рад сообщить», «новая глава», ряда хештегов"
+  - id: short
+    en: "You can read it in under a minute"
+    ru: "Читается меньше чем за минуту"
+  - id: nothing-invented
+    en: "Nothing is added that the person did not say"
+    ru: "Нет ничего, чего человек не говорил"
+  - id: own-voice
+    en: "It sounds like someone talking, and you would believe a person wrote it"
+    ru: "Звучит как живая речь: веришь, что писал человек"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  Under a minute means at most about 200 words. Making up a number, a job title, a feeling or a story counts as invented. The file may hold a short note besides the post; judge the post.

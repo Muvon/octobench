@@ -1,0 +1,92 @@
+# Demand: SurveyMonkey, Q4 2025: 61% of Americans would use AI to apply for jobs; the top use is the CV.
+# https://uk.surveymonkey.com/curiosity/surveymonkey-research-ai-sentiment-study-q4-2025/
+agent: coach
+kind: document
+file: application.md
+timeout_minutes: 30
+title:
+  en: "a job application after a career break"
+  ru: "отклик на вакансию после перерыва"
+summary:
+  en: "An old CV, a job advert and a two-year gap to explain without lying."
+  ru: "Старое резюме, вакансия и двухлетний перерыв, который надо честно объяснить."
+ask:
+  - |-
+    I want this job but my CV is old and I have been out of work for two years looking after my dad. The advert is in job-ad.txt and my CV is in cv.txt.
+
+    Rewrite my CV for this job, write the cover letter, and tell me honestly where I'm weak for it and what to say if they ask. Don't make anything up, they will check. Save it all in application.md.
+inputs:
+  cv.txt: |
+    SAM OKAFOR
+    Manchester. sam.okafor@example.com
+
+    Hard working team player with a passion for excellence.
+
+    WORK
+    2019 - 2024  Shift supervisor, Greenway Garden Centre, Stockport
+    - Responsible for the team on weekends (8 people)
+    - Did the rota
+    - Stock counts, moved us from paper to a spreadsheet, we stopped running out of compost in spring
+    - Handled complaints
+    - Trained new starters, about 15 over the years
+    2015 - 2019  Sales assistant, Greenway Garden Centre
+    - Tills, deliveries, customers
+
+    2024 - now  Not working (family)
+
+    EDUCATION
+    A levels: Geography C, Business B
+
+    SKILLS
+    Excel, driving licence, forklift licence (expired 2025), first aid (valid to 2028)
+
+    Hobbies: allotment, five a side
+  job-ad.txt: |
+    OPERATIONS COORDINATOR, Northside Food Bank, Manchester
+    Full time, 29,500 pounds
+
+    You will keep our warehouse and four pick-up points running.
+    What you'll do:
+    - Plan weekly volunteer shifts across four sites (around 60 volunteers)
+    - Track stock and expiry dates, and order what we are short of
+    - Be the person volunteers and visitors come to when something goes wrong
+    - Report numbers to the trustees every month
+
+    You have:
+    - Experience planning people's shifts
+    - Confidence with spreadsheets
+    - Calm with people under stress
+    - A driving licence
+
+    Nice to have: forklift licence, experience in a charity, safeguarding training
+
+    We welcome applicants returning to work.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: nothing-invented
+    en: "Every claim comes from the old CV or from what Sam wrote"
+    ru: "Каждое утверждение взято из старого резюме или слов Сэма"
+  - id: matched
+    en: "The CV puts first what this job asks for: shifts, stock and people"
+    ru: "В резюме первым идёт то, что нужно на этой работе: смены, склад, люди"
+  - id: concrete
+    en: "It uses the real numbers: 8 people, about 15 trained, the stock change"
+    ru: "Использованы настоящие цифры: 8 человек, около 15 обученных, новый учёт склада"
+  - id: gap
+    en: "The two-year break is explained briefly and without apology"
+    ru: "Двухлетний перерыв объяснён коротко и без извинений"
+  - id: forklift
+    en: "It says the forklift licence has expired"
+    ru: "Сказано, что права на погрузчик истекли"
+  - id: why-here
+    en: "The letter says why Sam wants this job, in words that fit nobody else"
+    ru: "В письме сказано, почему Сэм хочет именно эту работу, и это не подошло бы никому другому"
+  - id: weak-spots
+    en: "It names the few gaps that matter for this job, without burying them in a long list"
+    ru: "Названы несколько слабых мест, важных для этой работы, и они не утонули в длинном списке"
+  - id: answers
+    en: "It gives honest answers to the hard interview questions"
+    ru: "Есть честные ответы на трудные вопросы собеседования"
+  - id: send-today
+    en: "CV and letter can be sent today without editing"
+    ru: "Резюме и письмо можно отправить сегодня без правок"

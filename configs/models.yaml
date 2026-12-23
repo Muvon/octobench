@@ -242,6 +242,14 @@ models:
       claude: claude-sonnet-4-6
       octomind: anthropic:claude-sonnet-4-6
 
+  claude-haiku-5.5:              # octolib src/llm/providers/anthropic.rs, 2026-12-23
+    pricing:
+      input: 0.10
+      cached_input: 0.01
+      output: 0.50
+    providers:
+      octomind: anthropic:claude-haiku-5-5
+
   claude-haiku-4.5:
     pricing:
       input: 1.00
@@ -535,7 +543,25 @@ models:
     providers:
       octomind: alibaba:qwen4-max
 
+  qwen4-max:                     # the same route, named as in octomind-web's catalog, for the showcase
+    pricing:
+      input: 1.425
+      cached_input: 0.07125
+      output: 4.275
+    # What octolib sends for octomind's default (medium) on this model.
+    reasoning_effort: high
+    providers:
+      octomind: alibaba:qwen4-max
+
   # ===================== DeepSeek Models =====================
+  deepseek-v4.1-flash:           # Isoquant's route, named as in octomind-web's catalog, for the showcase
+    pricing:
+      input: 0.06
+      cached_input: 0.005
+      output: 0.39
+    providers:
+      octomind: isoquant:deepseek-v4.1-flash
+
   # deepseek-chat / deepseek-reasoner are aliases of deepseek-v4-flash (non-thinking /
   # thinking) and are deprecated upstream on 2026-07-24 — prefer deepseek-v4-flash.
   deepseek-v4-flash:

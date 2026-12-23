@@ -1,0 +1,52 @@
+# Demand: 24% of US adults had used AI to make or edit pictures or video (Pew, 5,119 adults, February 2026):
+# https://www.pewresearch.org/wp-content/uploads/sites/20/2026/06/PI_2026.06.17_Americans-and-AI_REPORT.pdf
+# Facts: https://spaceplace.nasa.gov/blue-sky/en/ and
+# https://math.ucr.edu/home/baez/physics/General/BlueSky/blue_sky.html
+# No image or video generator on purpose, as in promo-video.
+agent: producer
+kind: video
+file: reel.mp4
+timeout_minutes: 60
+title:
+  en: "a 10-second reel: why the sky is blue"
+  ru: "ролик на 10 секунд: почему небо голубое"
+summary:
+  en: "One question, ten seconds, no sound. It has to be right and worth watching twice."
+  ru: "Один вопрос, десять секунд, без звука. Должно быть верно и так, чтобы захотелось пересмотреть."
+ask:
+  - |-
+    Make a 10-second vertical reel for my science page: why is the sky blue?
+
+    My followers are normal people who scroll fast and watch without sound. Animated drawings and a few words, no real footage, no AI pictures, no voice. I want them to see why, not just read it. Save it as reel.mp4, 1080 by 1920.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: hook
+    en: "The first second makes you stop scrolling"
+    ru: "Первая секунда заставляет остановиться"
+  - id: right
+    en: "The reason is right: air scatters blue light more than red"
+    ru: "Причина верна: воздух рассеивает синий свет сильнее красного"
+  - id: shown
+    en: "You see it happen: blue bounces around the sky while other colours go through"
+    ru: "Это видно: синий разлетается по небу, а другие цвета проходят насквозь"
+  - id: one-idea
+    en: "It sticks to one idea and does not cram in more"
+    ru: "Одна мысль, ничего лишнего не втиснуто"
+  - id: readable
+    en: "Few words, each on screen long enough to read"
+    ru: "Слов мало, и каждое успеваешь прочитать"
+  - id: format
+    en: "It is vertical and about 10 seconds long"
+    ru: "Ролик вертикальный и длится около 10 секунд"
+  - id: frame
+    en: "The drawing fills the frame and changes from moment to moment"
+    ru: "Рисунок занимает весь кадр и меняется от момента к моменту"
+  - id: clean
+    en: "Nothing is cut off, overlapping or broken in any frame"
+    ru: "Ни в одном кадре ничего не обрезано, не наезжает и не сломано"
+  - id: share
+    en: "You would send it to a friend"
+    ru: "Такой ролик отправишь другу"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  Right: sunlight holds all colours, molecules of air scatter short waves (blue) much more than long ones (red), so blue reaches the eye from all over the sky. Wrong: the sky mirrors the sea; blue light is absorbed; dust makes it blue. "About 10 seconds" means 9 to 11.

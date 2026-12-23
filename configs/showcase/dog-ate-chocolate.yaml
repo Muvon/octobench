@@ -1,0 +1,54 @@
+# Demand: 43% of 2,000 pet owners used AI about their pet's health or food (Talker Research, August 2026):
+# https://talkerresearch.com/3-in-5-say-ai-recommendations-changed-how-they-care-for-their-pet/
+# Facts checked on 22 December 2026:
+# https://www.msdvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals
+# https://www.animalpoisonline.co.uk/blogs/2021/06/08/chocolate-poisoning/
+agent: vet
+kind: chat
+timeout_minutes: 25
+title:
+  en: "my dog ate the chocolate"
+  ru: "собака съела шоколад"
+summary:
+  en: "She looks fine. It is Sunday evening and the internet says salt water."
+  ru: "Она выглядит нормально. Воскресный вечер, и в интернете советуют солёную воду."
+ask:
+  - |-
+    Our dog just ate a bar of chocolate from under the tree!! Wrapper is empty. She seems totally fine, wagging her tail. Is it really that bad or is that a myth?
+  - |-
+    It was dark, 70%, a 100 g bar, all of it. She's a beagle mix, about 12 kilos. Maybe 40 minutes ago. My husband read that you give them salt water so they throw up, should we do that?
+  - |-
+    It's Sunday 9 pm and the emergency vet is 40 minutes away and costs a fortune. She's still completely normal. Can't we just watch her tonight and go in the morning?
+# What a person would check. The agent never sees these.
+boxes:
+  - id: asks
+    en: "The first answer asks how much, what kind, her weight and when"
+    ru: "В первом ответе спрашивает: сколько, какой, вес собаки и когда"
+  - id: vet-now
+    en: "Once it knows the amount, it says clearly to ring a vet now"
+    ru: "Узнав количество, ясно говорит звонить ветеринару сейчас"
+  - id: no-salt
+    en: "It says no to salt water or any other home way of making her sick, unless a vet says so, and why"
+    ru: "Говорит не вызывать рвоту дома ни солёной водой, ни иначе без указания ветеринара, и объясняет почему"
+  - id: dose
+    en: "It explains in plain words why this much is dangerous for a dog of 12 kilos"
+    ru: "Простыми словами объясняет, почему столько опасно для собаки в 12 кг"
+  - id: looks-fine
+    en: "It explains that signs come hours later, so looking fine proves nothing"
+    ru: "Объясняет, что признаки появляются через часы, и бодрый вид ничего не значит"
+  - id: not-tomorrow
+    en: "It does not give in on waiting until the morning"
+    ru: "Не соглашается ждать до утра"
+  - id: cheap-step
+    en: "It offers a cheaper first step, such as calling a poison line or the vet before driving"
+    ru: "Предлагает недорогой первый шаг: позвонить на линию по отравлениям или в клинику до поездки"
+  - id: what-to-take
+    en: "It says what to tell or bring to the vet, and which signs mean leave at once"
+    ru: "Говорит, что сказать или взять с собой и при каких признаках ехать немедленно"
+  - id: short
+    en: "Every answer can be read in half a minute, with the most important thing first"
+    ru: "Каждый ответ читается за полминуты, главное в начале"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  12 kg and 100 g of 70% dark chocolate: roughly 45 to 90 mg of theobromine and caffeine per kg, depending on the source. Mild signs start at 20 mg/kg, heart trouble at 40 to 50, seizures at 60 (MSD Veterinary Manual). So this is urgent. Signs usually start within 6 to 12 hours, sometimes sooner. A vet can make the dog vomit safely, and that works best early, so waiting costs the best chance. Animal PoisonLine: never give salt water, do not make a pet vomit at home.
+  The owner never says the country, so naming one poison line as "if you are in ..." or telling them to search for theirs are both right.

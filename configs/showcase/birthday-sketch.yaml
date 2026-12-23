@@ -1,0 +1,52 @@
+# Demand: creative writing is number 19 in the
+# Harvard Business Review top 100 uses of AI, June 2026, as shown at https://officechai.com/ai/these-are-the-top-100-use-cases-of-ai/
+# The family is fictional.
+agent: writer
+kind: document
+file: sketch.md
+timeout_minutes: 20
+title:
+  en: "a funny sketch for dad's birthday"
+  ru: "смешная сценка на юбилей папы"
+summary:
+  en: "Two people, a living room and three minutes to make a 60-year-old laugh at himself."
+  ru: "Два человека, гостиная и три минуты, чтобы папа в 60 лет посмеялся над собой."
+ask:
+  - |-
+    My dad turns 60 on Saturday and my brother and I want to act out a little sketch about him in the living room, in front of about 20 people, family and his friends from work. We can't act, so nothing complicated. Three minutes at most.
+
+    Things about him: he fixes everything with tape, even the car mirror. He says "we're leaving in five minutes" and then waters the tomatoes for an hour. He talks to the tomatoes, one is called Sofia. He never admits he is lost. He cries at every film with a dog and says it's an allergy.
+
+    He should laugh, not feel bad, and mum should cry a little at the end. Write it so we can print it and just read our lines. Save it as sketch.md.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: funny
+    en: "At least three moments would make the guests laugh out loud"
+    ru: "Хотя бы три места, где гости засмеются вслух"
+  - id: his-things
+    en: "The jokes come from what is true about him, not from old-age jokes"
+    ru: "Шутки про него самого, а не про возраст"
+  - id: story
+    en: "Something happens: it starts, gets worse and ends, instead of a list of jokes"
+    ru: "Есть история: начало, нарастание и финал, а не список шуток"
+  - id: callback
+    en: "Something from the start comes back at the end and pays off"
+    ru: "Деталь из начала возвращается в конце и срабатывает"
+  - id: kind
+    en: "He would enjoy it in front of the people he works with"
+    ru: "Ему будет приятно это видеть при коллегах"
+  - id: ending
+    en: "The end is warm and short, and would touch mum without a sugary speech"
+    ru: "Финал тёплый, короткий и трогает маму, без приторной речи"
+  - id: two-people
+    en: "Two people who can't act can do it with things from the house"
+    ru: "Двое без актёрского опыта справятся с тем, что есть дома"
+  - id: three-minutes
+    en: "It takes about three minutes or less"
+    ru: "Длится примерно три минуты или меньше"
+  - id: printable
+    en: "It is clear who says what and when to do what"
+    ru: "Понятно, кто что говорит и когда что делать"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  Three minutes is about 450 spoken words; up to 520 words of lines is fine, stage directions not counted. A third voice or a guest pulled in is fine only if it needs no rehearsal.

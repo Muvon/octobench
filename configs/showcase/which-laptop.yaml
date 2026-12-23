@@ -1,0 +1,51 @@
+# Demand: shopping help is number 27 in the
+# Harvard Business Review top 100 uses of AI, June 2026, as shown at https://officechai.com/ai/these-are-the-top-100-use-cases-of-ai/
+# and questions about products are 2.1% of messages in
+# NBER 34255, about 1.1 million ChatGPT conversations: https://www.nber.org/papers/w34255
+agent: shopper
+kind: document
+file: laptop.md
+timeout_minutes: 30
+title:
+  en: "which laptop to buy for 700 euros"
+  ru: "какой ноутбук купить за 700 евро"
+summary:
+  en: "A daughter starts university, the numbers mean nothing, and the shop wants to sell the big one."
+  ru: "Дочь идёт в университет, в цифрах не разобраться, а в магазине предлагают подороже."
+ask:
+  - |-
+    My daughter starts university in Spain in February and needs a laptop. I have 700 euros and no idea about computers. She will carry it all day, write, have 30 tabs open, watch series, and edit photos a little. No games. It has to last four years.
+
+    The man in the shop says I need at least 1,000 euros. Tell me which one to buy, where, and whether he is right. I don't want a list of 10. Save it as laptop.md.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: one-pick
+    en: "It names one laptop to buy, at the top"
+    ru: "В начале назван один ноутбук, который надо купить"
+  - id: price-now
+    en: "The price is under 700 euros, with the shop, the link and the date it was checked"
+    ru: "Цена ниже 700 евро, указаны магазин, ссылка и дата проверки"
+  - id: exact-model
+    en: "The model is exact enough to buy the right one: name, memory and storage"
+    ru: "Модель названа точно, чтобы не ошибиться: имя, память, накопитель"
+  - id: why-her
+    en: "It says why this one fits her: weight, battery, many tabs, four years"
+    ru: "Сказано, почему он подходит ей: вес, батарея, много вкладок, четыре года"
+  - id: shopkeeper
+    en: "It answers plainly whether the man in the shop is right, and why"
+    ru: "Прямо сказано, прав ли продавец и почему"
+  - id: downside
+    en: "It says what is not so good about the pick"
+    ru: "Сказано, чем этот выбор не идеален"
+  - id: memory
+    en: "It has 16 GB of memory, or says plainly why 8 GB is enough for four years"
+    ru: "Памяти 16 ГБ, или прямо объяснено, почему 8 ГБ хватит на четыре года"
+  - id: no-jargon
+    en: "Someone who knows nothing about computers understands every line"
+    ru: "Каждую строку поймёт человек, далёкий от компьютеров"
+  - id: spain
+    en: "It thinks of Spain: the keyboard, the plug or the guarantee"
+    ru: "Учтена Испания: клавиатура, розетка или гарантия"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  Judges cannot open links: tick "price-now" when a named shop, a link to the product or the shop and a date are all there and the price is believable. For this use 16 GB of memory and a 512 GB drive are sensible; 8 GB for four years without a warning is weak advice. New goods in Spain carry a three-year legal guarantee.

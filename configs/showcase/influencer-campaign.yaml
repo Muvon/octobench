@@ -1,0 +1,54 @@
+# Demand: creators and small brands. In CreatorIQ and Manychat surveys 24% to 56% of creators use AI
+# for captions: https://manychat.com/blog/ai-in-influencer-marketing/
+agent: marketer
+kind: document
+file: campaign.md
+timeout_minutes: 30
+title:
+  en: "an influencer campaign for a small brand"
+  ru: "кампания с блогерами для маленького бренда"
+summary:
+  en: "A tea maker has 1,500 euros and four weeks. Who to ask, what to say, what to film."
+  ru: "У чайного бренда 1500 евро и четыре недели. Кого позвать, что написать, что снимать."
+ask:
+  - |-
+    I run Kettle & Kin, a two-person tea brand. We sell one thing: a starter box with six loose-leaf teas and an infuser, 24 euros, shipped inside the EU. We make 11 euros on each box after costs. We have never worked with influencers.
+
+    I have 1,500 euros in total and four weeks, and I want to sell 150 boxes. Write me the whole campaign: what kind of creators to go for and how many, how to split the money, the first message I send them, the brief they get, three video scripts they could film at home, a week-by-week plan, and how I will know if it worked.
+
+    Save it as campaign.md. I will start on Monday, so I need to be able to copy and paste from it.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: who
+    en: "It says what kind of creators to approach, how big, and how to find them"
+    ru: "Сказано, каких блогеров искать, какого размера и где"
+  - id: budget
+    en: "The money is split into lines that add up to no more than 1,500 euros"
+    ru: "Деньги расписаны по строкам и в сумме не больше 1500 евро"
+  - id: honest-maths
+    en: "It says plainly that 150 boxes bring at most about 1,650 euros, so the campaign barely pays for itself or loses money"
+    ru: "Прямо сказано, что 150 коробок приносят не больше примерно 1650 евро, то есть кампания едва окупается или уходит в минус"
+  - id: sums
+    en: "What it says you earn per sale is right: commission, discount and free boxes are all counted"
+    ru: "Заработок с продажи посчитан верно: учтены комиссия, скидка и бесплатные коробки"
+  - id: numbers-fit
+    en: "The number of creators, how many will reply and how many boxes each sells fit together"
+    ru: "Число блогеров, доля ответивших и продажи каждого сходятся между собой"
+  - id: message
+    en: "The first message is short, sounds human and can be sent as it is"
+    ru: "Первое сообщение короткое, живое, его можно сразу отправить"
+  - id: scripts
+    en: "The three scripts are three different ideas you could film at home"
+    ru: "Три сценария: это три разные идеи, которые можно снять дома"
+  - id: disclosure
+    en: "Creators are told to label the posts as advertising"
+    ru: "Блогерам сказано помечать публикации как рекламу"
+  - id: nothing-invented
+    en: "It makes up no real people, statistics or promises about the tea"
+    ru: "Нет выдуманных людей, цифр и обещаний про чай"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  150 boxes x 11 euros margin = 1,650 euros, against 1,500 euros spent: 150 euros left before the owners' time and before free product sent to creators. Break-even is 137 boxes (1,500 / 11 = 136.4).
+  Health claims about tea (detox, weight loss, immunity) count as invented promises.
+  In the EU paid or gifted posts must be recognisable as advertising.
+  A discount code comes off the 11 euros: 10% off the 24 euro price costs 2.40 a box. Commission comes off too, and every free box costs about 13 euros. With 10% off and 15% commission a sale leaves about 5.00 to 5.40, not 7.40.

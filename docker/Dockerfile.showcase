@@ -1,0 +1,23 @@
+# Showcase image: the agent image plus a browser, FFmpeg and fonts. The same image runs the
+# agents (so they can look at a page or render a video) and takes the screenshots.
+#
+#   docker build -f docker/Dockerfile.agent -t octobench-agent:latest docker
+#   docker build -f docker/Dockerfile.showcase -t octobench-showcase:latest docker
+ARG BASE=octobench-agent:latest
+FROM ${BASE}
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg fonts-inter fonts-noto-core fonts-noto-color-emoji \
+    && rm -rf /var/lib/apt/lists/*
+
+# Same version and location variable as octomind-tap deps/microsoft/playwright-chromium.sh,
+# so the tap finds its browser here instead of downloading one in every run. Outside /root,
+# because the screenshots are taken by an unprivileged user.
+ENV OCTOMIND_PLAYWRIGHT_DIR=/opt/playwright \
+    PLAYWRIGHT_BROWSERS_PATH=/opt/playwright/browsers
+RUN npm install --prefix /opt/playwright --no-audit --no-fund --loglevel=error playwright@1.65.1 marked@17.0.5 \
+    && node /opt/playwright/node_modules/playwright/cli.js install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/* \
+    && chmod -R a+rX /opt/playwright \
+    && ln -s "$(node -p 'require("/opt/playwright/node_modules/playwright").chromium.executablePath()')" /usr/local/bin/chromium \
+    && chromium --version && ffmpeg -version | head -1

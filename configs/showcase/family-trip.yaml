@@ -1,0 +1,51 @@
+# Demand: Anthropic Economic Index, June 2026: travel itineraries are among the most common
+# personal planning results: https://anthropic.com/research/economic-index-june-2026-report
+agent: travel-agent
+kind: document
+file: trip.md
+timeout_minutes: 30
+title:
+  en: "four days in Lisbon with three generations"
+  ru: "четыре дня в Лиссабоне тремя поколениями"
+summary:
+  en: "A toddler, a grandmother with a bad knee, a steep city and 1,400 euros."
+  ru: "Малыш, бабушка с больным коленом, город на холмах и 1400 евро."
+ask:
+  - |-
+    Plan us four days in Lisbon, Thursday 8 to Sunday 11 April 2027. We are two adults, our son who is 3 and still naps after lunch, and my mum, 71, who has a bad knee and can't do stairs or long hills. We bring a pushchair.
+
+    We land at 10:30 on Thursday and fly home at 18:00 on Sunday. 1,400 euros for everything except the flights: hotel, food, transport, tickets. We hate rushing, and we would like one evening that feels special.
+
+    Save it as trip.md, so I can open it on my phone while we walk around.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: possible
+    en: "Every step works in real life: arrival and departure, travel times, and where the bags are after check-out"
+    ru: "Каждый шаг выполним: прилёт и вылет, время в пути и где вещи после выезда из отеля"
+  - id: knee
+    en: "It avoids stairs and steep walks, and says how to get up the hills"
+    ru: "Обходит лестницы и крутые подъёмы и говорит, как подняться на холмы"
+  - id: nap
+    en: "There is a time and a place for the nap every day, the last day too"
+    ru: "Каждый день есть время и место для дневного сна, в последний тоже"
+  - id: not-rushed
+    en: "No day has more than two or three main things"
+    ru: "В каждом дне не больше двух-трёх главных дел"
+  - id: budget
+    en: "The costs are listed and add up to no more than 1,400 euros"
+    ru: "Расходы расписаны и в сумме не больше 1400 евро"
+  - id: special-evening
+    en: "There is one evening that feels special and works with a child"
+    ru: "Есть один особенный вечер, на который можно пойти с ребёнком"
+  - id: checkable
+    en: "Prices and opening hours have a source or are marked to check"
+    ru: "У цен и часов работы есть источник или пометка проверить"
+  - id: decided
+    en: "It decides for them: one clear pick for the hotel and for each part of the day"
+    ru: "Решает за них: один ясный выбор отеля и каждого пункта дня"
+  - id: no-filler
+    en: "Everything in it is useful on this trip, with no general travel advice"
+    ru: "Всё в плане нужно именно в этой поездке, без общих советов"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  They land at 10:30 on Thursday and leave at 18:00 on Sunday. After check-out on Sunday the hotel room is gone, so a nap "at the hotel" needs a late check-out.

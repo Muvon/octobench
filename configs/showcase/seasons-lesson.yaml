@@ -1,0 +1,66 @@
+# Demand: learning is the most common use in the Future survey quoted by TechRadar, and practical guidance
+# and tutoring lead in NBER 34255: https://www.nber.org/papers/w34255
+agent: tutor
+kind: page
+file: lesson.html
+timeout_minutes: 40
+title:
+  en: "a lesson a ten-year-old can play with"
+  ru: "урок, с которым можно играть"
+summary:
+  en: "She thinks summer comes when Earth is closer to the Sun. Show her why not."
+  ru: "Она думает, что летом Земля ближе к Солнцу. Покажите, почему это не так."
+ask:
+  - |-
+    My daughter is 10 and she is sure it's summer when the Earth is closer to the Sun. Her teacher said no, but she doesn't get why.
+
+    Make her a small interactive lesson about why we have seasons. Something she can drag and see change, not a wall of text. A few questions at the end that tell her why an answer is right or wrong. We live in Spain, and her cousin lives in Argentina, that might help. Save it as lesson.html, one file, nothing loaded from other sites.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: misconception
+    en: "It breaks her idea with a fact, such as winter in Argentina at the same moment or Earth being closest in January"
+    ru: "Опровергает её идею фактом: например, в Аргентине в этот момент зима, или Земля ближе всего к Солнцу в январе"
+  - id: tilt
+    en: "It explains correctly that the tilt of the Earth makes the seasons"
+    ru: "Верно объясняет, что времена года возникают из-за наклона Земли"
+  - id: linked
+    en: "Dragging changes what happens in Spain and in Argentina at the same time"
+    ru: "Перетаскивание меняет картину сразу и в Испании, и в Аргентине"
+  - id: her-level
+    en: "A ten-year-old would understand the words"
+    ru: "Слова понятны десятилетнему ребёнку"
+  - id: quiz
+    en: "The questions say why an answer is right and why another one is wrong"
+    ru: "Вопросы объясняют, почему один ответ верный, а другой нет"
+  - id: new-case
+    en: "At least one question makes her use the idea in a new situation, not repeat a sentence"
+    ru: "Хотя бы один вопрос просит применить идею в новой ситуации, а не повторить фразу"
+  - id: drawing
+    en: "The drawing does not teach something false"
+    ru: "Рисунок не учит ничему неверному"
+  - id: short
+    en: "It feels like playing, not like a wall of text"
+    ru: "Похоже на игру, а не на стену текста"
+  - id: works
+    en: "Everything on the page works, on a phone too"
+    ru: "Всё на странице работает, и на телефоне тоже"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  Correct: the axis is tilted about 23.4 degrees and keeps pointing the same way all year; the hemisphere leaning toward the Sun gets higher sun and longer days. Earth is closest to the Sun in early January, when it is winter in Spain and summer in Argentina.
+  False pictures to watch for: an axis that flips direction during the orbit; a strongly stretched orbit shown without saying it is exaggerated.
+# What the capture browser does on the page, in order.
+play:
+  - {wait: 1000}
+  - {shot: "top"}
+  - {slide: 0.1}
+  - {wait: 700}
+  - {shot: "slider-near-start"}
+  - {slide: 0.6}
+  - {wait: 700}
+  - {shot: "slider-past-middle"}
+  - {scroll: 0.5}
+  - {wait: 900}
+  - {shot: "middle"}
+  - {scroll: 1}
+  - {wait: 900}
+  - {shot: "bottom"}

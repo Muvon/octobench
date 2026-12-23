@@ -1,0 +1,70 @@
+# Demand: building a site or an app is number 39 in the
+# Harvard Business Review top 100 uses of AI, June 2026, as shown at https://officechai.com/ai/these-are-the-top-100-use-cases-of-ai/
+# "How to split the bills?" is also a returning forum question. The people are fictional.
+agent: developer
+kind: page
+file: trip.html
+timeout_minutes: 40
+title:
+  en: "a page that settles a trip with friends"
+  ru: "страница, которая посчитает, кто кому должен после поездки"
+summary:
+  en: "Five friends, seven bills, and not everyone joined everything. Who pays whom?"
+  ru: "Пять друзей, семь счетов, и не все участвовали во всём. Кто кому должен?"
+ask:
+  - |-
+    We were five friends in a cabin last weekend and now nobody knows who owes what. The list is in expenses.csv. Not everyone was part of everything, Eve and Cleo didn't ski for example.
+
+    Make me a small page I can send to the group, trip.html, that shows who has to pay whom and how much, with as few payments as possible. People will argue, so they should see how their number came together. And let us add a bill we forgot. One file, it should work on a phone without any account.
+inputs:
+  expenses.csv: |
+    date,what,paid by,euros,for whom
+    2026-12-11,Cabin 2 nights,Ana,480,everyone
+    2026-12-11,Petrol,Ben,96,everyone
+    2026-12-11,Supermarket,Cleo,135,everyone
+    2026-12-12,Ski passes,Dan,252,Ana Ben Dan
+    2026-12-12,Dinner,Eve,164,everyone
+    2026-12-13,Sauna,Ana,60,Ana Cleo Eve
+    2026-12-13,Lunch on the way back,Ben,88,Ben Cleo Dan Eve
+# What a person would check. The agent never sees these.
+boxes:
+  - id: who-pays
+    en: "The first thing you see is who pays whom, and how much"
+    ru: "Первым делом видно, кто кому и сколько платит"
+  - id: sums-right
+    en: "Every amount is right, to the cent"
+    ru: "Все суммы верны до цента"
+  - id: few-payments
+    en: "It settles everything with four payments or fewer"
+    ru: "Для полного расчёта хватает четырёх переводов или меньше"
+  - id: why
+    en: "Each person can see which bills their number comes from"
+    ru: "Каждый видит, из каких счетов сложилась его сумма"
+  - id: add-bill
+    en: "You can add a bill, choose who shared it, and the result changes"
+    ru: "Можно добавить счёт, выбрать участников, и результат изменится"
+  - id: kept
+    en: "A bill you add is not lost: it stays after reopening or goes with the link you send"
+    ru: "Добавленный счёт не теряется: остаётся после повторного открытия или уходит вместе со ссылкой"
+  - id: phone
+    en: "On a phone it is easy to read and to use with a thumb"
+    ru: "На телефоне легко читать и нажимать пальцем"
+  - id: clear
+    en: "A friend who gets the link understands it without an explanation"
+    ru: "Друг, получивший ссылку, поймёт всё без объяснений"
+  - id: looks-good
+    en: "It looks tidy and made with care, not like a bare form"
+    ru: "Выглядит аккуратно и сделано с заботой, а не как голая форма"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  Total 1,275 euros. What each person gets back (+) or owes (-): Ana +261.00, Ben -97.00, Cleo -82.00, Dan -29.00, Eve -53.00. The payments must bring everyone to zero; which pairs pay is free. Read the source for "add-bill" and "kept".
+# What the capture browser does on the page, in order.
+play:
+  - {wait: 1000}
+  - {shot: "top"}
+  - {scroll: 0.5}
+  - {wait: 900}
+  - {shot: "middle"}
+  - {scroll: 1}
+  - {wait: 900}
+  - {shot: "bottom"}

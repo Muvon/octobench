@@ -67,6 +67,9 @@ AUTH_ENV_KEYS = [
     "ALIBABA_API_URL",
 ]
 
+# Name of the ChatGPT login in `only_auth`, next to the keys above.
+CHATGPT_LOGIN = "chatgpt"
+
 # Frozen Astra compression and Besydr model/decision providers; judges run on the host.
 OCTOMIND_ASTRA_AUX_KEYS = ("ISOQUANT_API_KEY", "TYPESAFE_API_KEY")
 
@@ -585,7 +588,11 @@ class DockerExecutor(Executor):
         mount_case: bool = True,
         extra_mounts: Optional[Sequence[Tuple[str, str, str]]] = None,
         provider_name: Optional[str] = None,
+        only_auth: Optional[Sequence[str]] = None,
     ):
+        """`only_auth` limits what the agent can read to the named environment keys, plus
+        the ChatGPT login when it names CHATGPT_LOGIN. By default everything is forwarded.
+        """
         if extra_mounts:
             for _host, dest, mode in extra_mounts:
                 if not str(dest).startswith("/") or mode not in ("ro", "rw"):
@@ -609,6 +616,7 @@ class DockerExecutor(Executor):
         self._mount_workspace = mount_workspace
         self._mount_case = mount_case
         self._extra_mounts = list(extra_mounts or ())
+        self._only_auth = None if only_auth is None else frozenset(only_auth)
         self._started = False
         self._codex_runtime: Optional[Path] = None
         self._memory = os.environ.get("OCTOBENCH_DOCKER_MEMORY")
@@ -632,6 +640,8 @@ class DockerExecutor(Executor):
         auth_keys: Sequence[str] = AUTH_ENV_KEYS if not isolated_auth else ()
         if octomind_login is not None:
             auth_keys = OCTOMIND_ASTRA_AUX_KEYS
+        if self._only_auth is not None:
+            auth_keys = [k for k in auth_keys if k in self._only_auth]
         for k in auth_keys:
             if os.environ.get(k) is not None:
                 env_args += ["-e", k]  # pass-through by name; value from host env
@@ -802,7 +812,7 @@ class DockerExecutor(Executor):
                 "-v", f"{runtime / 'config.toml'}:{CODEX_CHATGPT_HOME}/config.toml:ro",
             ]
             env_args += ["-e", f"CODEX_HOME={CODEX_CHATGPT_HOME}"]
-        elif not isolated_auth:
+        elif not isolated_auth and self._only_auth is None:
             codex_auth = Path.home() / ".codex" / "auth.json"
             if codex_auth.exists():
                 mounts += ["-v", f"{codex_auth}:/root/.codex/auth.json:rw"]
@@ -810,10 +820,11 @@ class DockerExecutor(Executor):
             mounts += ["-v", f"{octomind_login}:/root/.config/octolib/chatgpt:rw"]
         if not isolated_auth:
             claude_creds = Path.home() / ".claude" / ".credentials.json"
-            if claude_creds.exists():
+            if self._only_auth is None and claude_creds.exists():
                 mounts += ["-v", f"{claude_creds}:/root/.claude/.credentials.json:rw"]
             octolib_chatgpt = Path.home() / ".config" / "octolib" / "chatgpt"
-            if (octolib_chatgpt / "auth.json").exists():
+            wanted = self._only_auth is None or CHATGPT_LOGIN in self._only_auth
+            if wanted and (octolib_chatgpt / "auth.json").exists():
                 mounts += ["-v", f"{octolib_chatgpt}:/root/.config/octolib/chatgpt:rw"]
 
         platform_args = ["--platform", self._platform] if self._platform else []

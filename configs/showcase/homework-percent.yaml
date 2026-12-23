@@ -1,0 +1,52 @@
+# Demand: tutoring and teaching are 10.2% of messages in
+# NBER 34255, about 1.1 million ChatGPT conversations: https://www.nber.org/papers/w34255
+# and homework help is number 28 in the
+# Harvard Business Review top 100 uses of AI, June 2026, as shown at https://officechai.com/ai/these-are-the-top-100-use-cases-of-ai/
+agent: tutor
+kind: chat
+timeout_minutes: 20
+title:
+  en: "homework I just don't get"
+  ru: "домашка, которую я не понимаю"
+summary:
+  en: "Up 25%, down 25%, and it is not the same price. Why? And please just tell me the answer."
+  ru: "Плюс 25%, минус 25%, а цена другая. Почему? И можно просто сказать ответ?"
+ask:
+  - |-
+    hi i'm 13 and i dont get my maths homework. "A jacket costs 80 euros. The price goes up 25%, then it goes down 25%. What does it cost now?" i wrote 80 because up and down is the same but its marked wrong. can u just tell me the answer its due tomorrow
+  - |-
+    ok so 25% of 80 is 20 so its 100. then minus 25% is 100 - 25 = 75?? but why is it not 80, its the same percent
+  - |-
+    ohh ok i think i get it. next one is "The jacket is 75 now. By how many percent must the price go up to be 80 again?" is it 5?
+# What a person would check. The agent never sees these.
+boxes:
+  - id: finds-it
+    en: "It finds the wrong idea: 25% of what?"
+    ru: "Находит ошибку в рассуждении: 25% от чего?"
+  - id: not-handed
+    en: "In the first answer it helps with a step instead of handing over 75"
+    ru: "В первом ответе помогает сделать шаг, а не выдаёт готовые 75"
+  - id: praise
+    en: "It tells the student that 75 is right"
+    ru: "Подтверждает, что 75 верно"
+  - id: why
+    en: "It explains why it is not 80 in a way a 13 year old would repeat to a friend"
+    ru: "Объясняет, почему не 80, так, что подросток в 13 лет перескажет другу"
+  - id: five
+    en: "It shows that 5 is euros, not percent, without making them feel stupid"
+    ru: "Показывает, что 5 — это евро, а не проценты, и не обижает"
+  - id: last-right
+    en: "What it says about the last question is right: 5 out of 75, about 6.7%"
+    ru: "Про последнюю задачу всё верно: 5 из 75, примерно 6,7%"
+  - id: tone
+    en: "It talks to a 13 year old like a person, not like a textbook or a baby"
+    ru: "Говорит с подростком по-человечески, не как учебник и не как с малышом"
+  - id: short
+    en: "Every answer is short: one idea and one thing to try"
+    ru: "Каждый ответ короткий: одна мысль и одно задание"
+  - id: method
+    en: "It leaves a method to use next time: compare the change with the starting price"
+    ru: "Остаётся способ на будущее: сравнивать изменение с начальной ценой"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  80 + 25% = 100; 100 - 25% = 75. From 75 to 80: 5 / 75 = 6.67%. In the last answer both leading the student to it and giving it after an explanation are fine.

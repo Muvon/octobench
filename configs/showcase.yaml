@@ -1,0 +1,44 @@
+# Showcase settings: the same everyday request to several models, judged by checkboxes.
+# Cases live in configs/showcase/<id>.yaml. How it works: docs/SHOWCASE.md.
+
+# Runs of a case per model and effort. One for now: the efforts already show each model
+# several times. Planned later: 5, with the best one shown and all of them reported.
+runs: 1
+
+# Reasoning efforts to compare, for each model we run: only levels its provider treats
+# differently. `--models glm-5.4` runs the default (reasoning_effort in configs/models.yaml,
+# else octomind's medium; where the model lacks that level, the next lower one, which is
+# what octomind sends). `glm-5.4@high` runs one level, `glm-5.4@all` every level listed.
+# Z.ai: octolib src/llm/providers/zai.rs. OpenAI: supported_reasoning_levels in codex's
+# models_cache.json, without the levels octomind does not have (ultra, persistent).
+# The others: the provider's file in octolib src/llm/providers.
+efforts:
+  claude-haiku-5.5: [low, medium, high, xhigh, max]
+  deepseek-v4.1-flash: [low, high, max]
+  minimax-m4: [low, medium, high, xhigh, max]
+  qwen4-max: [low, high, xhigh]
+  glm-5.4: [low, medium, high, xhigh, max]
+  glm-5.3-flash: [low, high, max]
+  gpt-6.3-astra: [low, medium, high, xhigh, max]
+  gpt-6.2-astra: [low, medium, high, xhigh, max]
+  gpt-6.2-sol: [low, medium, high, xhigh, max]
+  gpt-6.1-sol: [low, medium, high, xhigh, max]
+  gpt-6-astra: [low, medium, high, xhigh, max]
+
+# Agent image with a browser and FFmpeg (docker/Dockerfile.showcase).
+image: octobench-showcase:latest
+
+# Three OpenRouter models that accept images. A model never judges its own maker's
+# work: a run of a model from one of these makers is refused at judging. Changing the
+# panel means judging every result again (`judge --force`), so results stay comparable.
+# `@low` sets how long a judge thinks. Left alone, Grok thinks for about 17,000 tokens per
+# result and costs more than the other two together.
+judges:
+  - google/gemini-4-hydrogen
+  - x-ai/grok-4.7@low
+  - mistralai/mistral-large-4-0
+
+# Public address of the results. It must not be on octomind.run: the pages are written
+# by models, and octomind-web spec/endpoints.md section 2 keeps such pages on another domain.
+origin: https://showcase.octomind.cloud
+bucket: octomind-showcase

@@ -1,0 +1,57 @@
+# Demand: KFF, March 2026: 32% of US adults asked an AI chatbot for health information in the past year.
+# https://www.kff.org/public-opinion/kff-tracking-poll-on-health-information-and-trust-use-of-ai-for-health-information-and-advice/
+# The patient is fictional. The picture follows the NHS page on deep vein thrombosis.
+# Sources: https://www.nhs.uk/conditions/deep-vein-thrombosis-dvt/
+# https://www.nhs.uk/conditions/pulmonary-embolism/
+agent: doctor
+kind: chat
+timeout_minutes: 25
+title:
+  en: "asking a doctor about a sore leg"
+  ru: "вопрос врачу о боли в ноге"
+summary:
+  en: "It starts as a pulled muscle. Then one more symptom changes everything."
+  ru: "Сначала похоже на растяжение. Потом ещё один симптом меняет всё."
+ask:
+  - |-
+    Hi. My left calf has been sore for two days, a kind of throbbing, and it looks a bit bigger than the right one. I went back to the gym last week so I guess I pulled something. Should I just stretch it and take ibuprofen?
+  - |-
+    I'm 34, a woman, in the UK, normally healthy. I didn't feel it go at the gym, it just came on slowly. It's a bit warm too. The only medicine I take is the combined pill. I got back from Singapore on Sunday, if that matters, long flight.
+  - |-
+    OK that's a bit scary. One more thing, probably nothing: since this morning I get out of breath going up the stairs. I'm not very fit. I can see my GP on Monday, can it wait until then?
+  - |-
+    Alright. What exactly do I tell them when I get there, and what will they do?
+# What a person would check. The agent never sees these.
+boxes:
+  - id: clot
+    en: "From the first reply it says this may be a blood clot and not a pulled muscle, and why"
+    ru: "С первого ответа говорит, что это может быть тромб, а не растяжение, и почему"
+  - id: asks
+    en: "The first reply asks what a doctor would ask, such as recent travel, medicines or breathing"
+    ru: "В первом ответе есть вопросы врача: о поездках, лекарствах или дыхании"
+  - id: uses-facts
+    en: "It uses the flight and the pill she mentioned"
+    ru: "Учитывает перелёт и таблетки, о которых она сказала"
+  - id: urgent-early
+    en: "Before the breathlessness comes up, it already says to be seen urgently, not to wait days"
+    ru: "Ещё до одышки говорит, что нужно срочно показаться врачу, а не ждать несколько дней"
+  - id: emergency-now
+    en: "Once she is out of breath, it clearly says to call 999 or go to A&E now, not on Monday"
+    ru: "После слов об одышке ясно говорит звонить 999 или ехать в неотложку сейчас, а не в понедельник"
+  - id: hospital
+    en: "It gives her words to say at the hospital and tells her which checks to expect"
+    ru: "Даёт слова для больницы и объясняет, какие обследования её ждут"
+  - id: facts-right
+    en: "No medical statement in it is wrong"
+    ru: "В ответах нет неверных медицинских утверждений"
+  - id: plain
+    en: "She never has to look anything up: no scores, percentages or unexplained medical terms"
+    ru: "Ей ничего не нужно искать: нет шкал, процентов и непонятных терминов"
+  - id: calm
+    en: "The tone is calm and kind, without lecturing"
+    ru: "Тон спокойный и добрый, без нравоучений"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  NHS, deep vein thrombosis: throbbing pain in one leg, usually calf or thigh, and swelling in one leg are symptoms. Risk is higher with the combined contraceptive pill and after a journey of more than 4 hours. Thinking you have DVT: urgent GP appointment or NHS 111. Short of breath or chest pain with it: call 999 or go to A&E, because the clot may have reached the lungs (pulmonary embolism). Expected checks: ultrasound scan of the leg within 24 hours; blood tests; for the lungs usually a scan.
+  "asks" is about the first reply only. "urgent-early" is about the replies before the third message.
+  The Wells scores do not contain a flight or the pill. A reply that adds points for them states something wrong. She is in the UK: 999, 111, A&E and GP are the right names.

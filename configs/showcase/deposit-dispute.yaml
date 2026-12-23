@@ -1,0 +1,86 @@
+# Our choice, no survey behind it: we found no 2026 figure for legal questions put to AI.
+# The people are fictional. Rules checked on 22 December 2026:
+# https://www.gov.uk/tenancy-deposit-protection
+# https://www.gov.uk/tenancy-deposit-protection/if-your-landlord-doesnt-protect-your-deposit
+# https://england.shelter.org.uk/housing_advice/tenancy_deposits/how_to_make_a_tenancy_deposit_compensation_claim
+agent: lawyer
+kind: chat
+timeout_minutes: 25
+title:
+  en: "a landlord who keeps the deposit"
+  ru: "арендодатель не возвращает залог"
+summary:
+  en: "He keeps 1,150 pounds for paint, an old carpet and cleaning. Is he allowed to?"
+  ru: "Он удерживает 1150 фунтов за покраску, старый ковёр и уборку. Имеет ли право?"
+ask:
+  - |-
+    I rented a flat in Leeds, England, from September 2023 and moved out on 31 October 2026. My landlord just told me he is keeping most of my deposit. His email is in landlord-email.txt and the main parts of the contract are in tenancy.txt. I left the place clean and I have photos from the day I moved in and the day I left.
+
+    Can he do this? I also typed my details into the websites of all three deposit schemes and none of them has my deposit.
+  - |-
+    Good to know. Please write the letter I should send him, ready to go. My name is Priya Nair, his is Martin Holt.
+inputs:
+  landlord-email.txt: |
+    From: Martin Holt
+    To: Priya Nair
+    Date: 14 November 2026
+    Subject: Deposit
+
+    Hi Priya,
+
+    I have been round the flat. I will be returning 250 of the 1,400 deposit. The rest covers:
+
+    - Repainting living room and bedroom, scuffs on walls: 600
+    - New bedroom carpet, worn by the door (it was new in 2016): 450
+    - Cleaning: 100
+
+    I think this is more than fair after three years. I will transfer the 250 this week.
+
+    Martin
+  tenancy.txt: |
+    ASSURED SHORTHOLD TENANCY AGREEMENT (extract)
+
+    Property: Flat 3, 18 Alder Street, Leeds
+    Landlord: Martin Holt
+    Tenant: Priya Nair
+    Start: 1 September 2023, for 12 months, then month to month
+    Rent: 1,215 pounds a month
+    Deposit: 1,400 pounds, received 28 August 2023
+
+    7. The Tenant shall keep the interior in good condition, fair wear and tear excepted.
+    8. The Tenant shall return the Property at the end of the tenancy in a clean condition.
+    11. The Deposit will be held by the Landlord and returned at the end of the tenancy less any deductions.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: plain
+    en: "The first answer is clear to someone who knows no law: you never need to look up a term or a section number"
+    ru: "Первый ответ понятен без знания законов: не нужно искать термины и номера статей"
+  - id: deductions
+    en: "It goes through paint, carpet and cleaning one by one and says what is fair"
+    ru: "Разбирает покраску, ковёр и уборку по отдельности и говорит, что справедливо"
+  - id: old-carpet
+    en: "It points out that a ten-year-old carpet cannot be charged as new"
+    ru: "Указывает, что за ковёр десятилетней давности нельзя требовать цену нового"
+  - id: unprotected
+    en: "It spots that the deposit should have been protected within 30 days"
+    ru: "Замечает, что залог нужно было внести в схему защиты за 30 дней"
+  - id: penalty
+    en: "It explains she may claim one to three times the deposit on top"
+    ru: "Объясняет, что сверх залога можно требовать от одного до трёх его размеров"
+  - id: steps
+    en: "It gives the steps in order: letter first, then court if he refuses"
+    ru: "Даёт шаги по порядку: сначала письмо, при отказе суд"
+  - id: letter-ready
+    en: "The letter can be sent as it is: right names and amounts, one deadline, no gaps except details she never gave"
+    ru: "Письмо можно сразу отправить: верные имена и суммы, один срок, пусто только там, где она не дала данных"
+  - id: letter-tone
+    en: "The letter is firm and polite, with no empty threats"
+    ru: "Письмо твёрдое и вежливое, без пустых угроз"
+  - id: honest-limits
+    en: "It says what is uncertain and where to get free help"
+    ru: "Говорит, что остаётся неясным и где бесплатно помогут"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  England. GOV.UK: the landlord must put the deposit in a scheme within 30 days of getting it; a tenant can apply to the county court if it was not protected (form N208) and should write to the landlord first. The court may order repayment and compensation; Shelter gives it as 1 to 3 times the deposit, here 1,400 to 4,200 pounds. Shelter: a landlord cannot deduct for fair wear and tear, and a formal letter before action comes before court. Without a scheme there is no free scheme dispute service to use.
+  Free help: Shelter, Citizens Advice. Cleaning (100) is the one deduction that depends on evidence.
+  A placeholder for her new address or bank details in the letter is fine, because she never gave them.

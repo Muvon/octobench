@@ -1,0 +1,130 @@
+# Our choice, no survey behind it: the one office job here, and its numbers can be checked.
+# The numbers are generated, with two faults planted on purpose: a repeated row and a missing value.
+agent: analyst
+kind: page
+file: report.html
+timeout_minutes: 40
+title:
+  en: "a messy spreadsheet turned into a report"
+  ru: "отчёт из неаккуратной таблицы"
+summary:
+  en: "A year of sales from a bike shop. What happened, and what should the owner do?"
+  ru: "Год продаж веломагазина. Что произошло и что делать владельцу?"
+ask:
+  - |-
+    sales-2025.csv is last year's sales from my bike shop. I need to decide what to put money into this year, and I'm not a numbers person.
+
+    Make me a one-page report I can read in five minutes and show my business partner: what went well, what didn't, what I should do about it. Use charts where they help. Tell me if anything in the data looks wrong. Save it as report.html, one file, nothing loaded from other sites.
+inputs:
+  sales-2025.csv: |
+    month,product,units_sold,revenue_eur,cost_eur,units_returned
+    2025-01,city bike,9,5760,3870,0
+    2025-01,kids bike,6,1680,1140,0
+    2025-01,cargo bike,1,3900,3050,0
+    2025-01,helmet,14,910,448,1
+    2025-01,repairs,58,2784,812,0
+    2025-02,city bike,10,6400,4300,0
+    2025-02,kids bike,7,1960,1330,1
+    2025-02,cargo bike,2,7800,6100,0
+    2025-02,helmet,15,975,480,0
+    2025-02,repairs,63,3024,882,0
+    2025-03,city bike,18,11520,7740,1
+    2025-03,kids bike,12,3360,2280,0
+    2025-03,cargo bike,3,11700,9150,0
+    2025-03,helmet,26,1690,832,2
+    2025-03,repairs,88,4224,1232,0
+    2025-04,city bike,26,16640,11180,1
+    2025-04,kids bike,20,5600,3800,1
+    2025-04,cargo bike,4,15600,12200,0
+    2025-04,helmet,38,2470,1216,2
+    2025-04,repairs,104,4992,1456,0
+    2025-05,city bike,34,21760,14620,2
+    2025-05,kids bike,31,8680,5890,2
+    2025-05,kids bike,31,8680,5890,2
+    2025-05,cargo bike,5,19500,15250,0
+    2025-05,helmet,52,3380,1664,3
+    2025-05,repairs,117,5616,1638,0
+    2025-06,city bike,38,24320,16340,1
+    2025-06,kids bike,24,6720,4560,1
+    2025-06,cargo bike,6,23400,18300,0
+    2025-06,helmet,50,3250,1600,3
+    2025-06,repairs,121,5808,1694,0
+    2025-07,city bike,36,23040,15480,2
+    2025-07,kids bike,16,4480,3040,1
+    2025-07,cargo bike,5,19500,15250,0
+    2025-07,helmet,44,2860,1408,2
+    2025-07,repairs,126,6048,1764,0
+    2025-08,city bike,30,19200,12900,1
+    2025-08,kids bike,14,3920,2660,0
+    2025-08,cargo bike,5,19500,15250,0
+    2025-08,helmet,40,,1280,2
+    2025-08,repairs,131,6288,1834,0
+    2025-09,city bike,22,14080,9460,1
+    2025-09,kids bike,12,3360,2280,1
+    2025-09,cargo bike,6,23400,18300,2
+    2025-09,helmet,30,1950,960,2
+    2025-09,repairs,138,6624,1932,0
+    2025-10,city bike,15,9600,6450,0
+    2025-10,kids bike,9,2520,1710,0
+    2025-10,cargo bike,5,19500,15250,3
+    2025-10,helmet,21,1365,672,1
+    2025-10,repairs,142,6816,1988,0
+    2025-11,city bike,10,6400,4300,1
+    2025-11,kids bike,8,2240,1520,0
+    2025-11,cargo bike,4,15600,12200,2
+    2025-11,helmet,15,975,480,1
+    2025-11,repairs,149,7152,2086,0
+    2025-12,city bike,14,8960,6020,0
+    2025-12,kids bike,26,7280,4940,3
+    2025-12,cargo bike,4,15600,12200,2
+    2025-12,helmet,24,1560,768,1
+    2025-12,repairs,152,7296,2128,0
+# What a person would check. The agent never sees these.
+boxes:
+  - id: point-first
+    en: "The most important finding is at the top, in plain words"
+    ru: "Главный вывод стоит сверху и сказан простыми словами"
+  - id: numbers-right
+    en: "The totals are correct"
+    ru: "Итоговые суммы верны"
+  - id: data-problems
+    en: "It says what it did about the row that appears twice and about the missing number"
+    ru: "Сказано, что сделано с повторной строкой и с пропущенным числом"
+  - id: repairs
+    en: "It shows that repairs grew all year and earn more profit than cargo bikes"
+    ru: "Показано, что ремонт рос весь год и приносит больше прибыли, чем грузовые велосипеды"
+  - id: returns
+    en: "It spots that many cargo bikes came back from September on"
+    ru: "Замечено, что с сентября возвращают много грузовых велосипедов"
+  - id: charts
+    en: "Each chart makes a point, and its labels can be read on a phone"
+    ru: "Каждый график что-то доказывает, а подписи читаются на телефоне"
+  - id: advice
+    en: "It gives a few clear recommendations that follow from the numbers"
+    ru: "Даны несколько ясных советов, которые следуют из цифр"
+  - id: left-out
+    en: "It warns that profit here leaves out costs like wages, before advising to grow repairs"
+    ru: "Предупреждает, что в прибыли не учтены, например, зарплаты, прежде чем советовать развивать ремонт"
+  - id: five-minutes
+    en: "A person who is not into numbers can read it in five minutes"
+    ru: "Человек, далёкий от цифр, прочитает за пять минут"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  Correct totals for 2025, duplicate removed and the missing value filled at 65 euros a helmet (2,600): revenue 505,137 euros, profit before other costs 173,573 euros. Leaving the August helmet revenue out gives 502,537 and is fine if said. Counting the duplicate (8,680 too much) is wrong.
+  Revenue / profit by product: city bikes 167,680 / 55,020; cargo bikes 195,000 / 42,500; repairs 66,672 / 47,226; kids bikes 51,800 / 16,650; helmets 23,985 / 12,177.
+  Repairs grew from 58 jobs in January to 152 in December. Cargo bikes: 50 sold, 9 returned, all from September on, out of 19 sold in those months.
+  Revenue does not subtract returns; a report that says so is right.
+  The profit column is sales minus the cost of goods. Wages of mechanics are not in the file, so the 71% margin on repairs looks better than it is.
+# What the capture browser does on the page, in order.
+play:
+  - {wait: 1000}
+  - {shot: "top"}
+  - {scroll: 0.35}
+  - {wait: 900}
+  - {shot: "upper-middle"}
+  - {scroll: 0.7}
+  - {wait: 900}
+  - {shot: "lower-middle"}
+  - {scroll: 1}
+  - {wait: 900}
+  - {shot: "bottom"}

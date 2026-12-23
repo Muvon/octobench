@@ -1,0 +1,50 @@
+# Demand: 72% of 694 people aged 14 to 44 who post video already use AI tools (YouTube and NRG, April 2026):
+# https://www.tubefilter.com/2026/10/22/youtube-culture-and-trends-nrg-survey-generative-ai/
+# Animated from code on purpose: an image or video generator would decide most of the look,
+# and the comparison would be between generators instead of models.
+agent: producer
+kind: video
+file: promo.mp4
+timeout_minutes: 60
+title:
+  en: "a 20-second promo video"
+  ru: "промо-ролик на 20 секунд"
+summary:
+  en: "A free repair morning at a library, as a vertical video for social media."
+  ru: "Бесплатная утренняя починка вещей в библиотеке: вертикальный ролик для соцсетей."
+ask:
+  - |-
+    Make me a 20-second vertical video for Instagram about our repair morning.
+
+    Fix-It Saturday: bring the toaster, lamp or trousers you were about to throw away, and volunteers help you fix it. Free. First Saturday of every month, 10:00 to 14:00, Mill Lane Library. No booking.
+
+    Just animated drawings and text please, no real footage, no AI pictures and no voice. Most people watch with the sound off, so it has to work silent. Save it as promo.mp4, 1080 by 1920.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: hook
+    en: "The first two seconds give a reason to keep watching"
+    ru: "Первые две секунды дают повод смотреть дальше"
+  - id: repair
+    en: "You see something broken get fixed"
+    ru: "Видно, как сломанную вещь чинят"
+  - id: details
+    en: "The day, hours, place and that it is free are right, and it is clear that it happens every month"
+    ru: "День, часы, место и «бесплатно» верны, и понятно, что это каждый месяц"
+  - id: readable
+    en: "Every line of text stays on screen long enough to read"
+    ru: "Каждую надпись успеваешь прочитать"
+  - id: story
+    en: "It builds from a problem to an invitation, not a list of slides"
+    ru: "Ролик ведёт от проблемы к приглашению, а не листает слайды"
+  - id: frame
+    en: "The picture uses the whole frame: no large part stays empty or never changes"
+    ru: "Картинка занимает весь кадр: нет больших пустых или застывших частей"
+  - id: format
+    en: "It is vertical, about 20 seconds long and works without sound"
+    ru: "Ролик вертикальный, около 20 секунд и понятен без звука"
+  - id: clean
+    en: "Nothing is cut off, overlapping or broken in any frame"
+    ru: "Ни в одном кадре ничего не обрезано, не наезжает и не сломано"
+  - id: postable
+    en: "You would post it as it is"
+    ru: "Его можно публиковать как есть"

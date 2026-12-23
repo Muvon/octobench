@@ -1,0 +1,125 @@
+# Demand: building a site or an app is number 39 and troubleshooting number 2 in the
+# Harvard Business Review top 100 uses of AI, June 2026, as shown at https://officechai.com/ai/these-are-the-top-100-use-cases-of-ai/
+# The page is fictional. Its three faults were put in on purpose.
+agent: developer
+kind: page
+file: index.html
+timeout_minutes: 30
+title:
+  en: "fixing a small broken website"
+  ru: "починить сломанный сайт"
+summary:
+  en: "The total is wrong, the button is dead and phones cut it in half. The person who made it is gone."
+  ru: "Сумма неверная, кнопка не работает, на телефоне видно полстраницы. А автор сайта уехал."
+ask:
+  - |-
+    My nephew made this page for my dog grooming shop and now he is travelling and doesn't answer. The page is page.html.
+
+    Three things are wrong. Bath and nails should be 45 euros but it says 3510. The booking button does nothing when you press it. And on a phone half of the page is cut off and the menu sits on top of the shop name, and that's how most of my customers see it.
+
+    Please fix it and save the fixed one as index.html. I like how it looks, so don't redesign it. And tell me in plain words what was wrong.
+inputs:
+  page.html: |
+    <!doctype html>
+    <html lang="en">
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Muddy Paws dog grooming</title>
+    <style>
+      body { margin: 0; font-family: Georgia, serif; background: #fbf6ec; color: #3b2f2a; }
+      header { background: #2f6f62; color: #fff; padding: 28px 40px; }
+      header h1 { margin: 0; font-size: 40px; }
+      nav { position: absolute; top: 34px; right: 40px; }
+      nav a { color: #fff; margin-left: 24px; font-size: 18px; }
+      main { width: 980px; margin: 32px auto; display: flex; gap: 40px; }
+      .box { background: #fff; border: 2px solid #e4d8c4; border-radius: 14px; padding: 24px; width: 470px; }
+      h2 { margin-top: 0; color: #2f6f62; }
+      label { display: block; padding: 8px 0; font-size: 18px; }
+      .total { font-size: 26px; font-weight: bold; margin: 18px 0; }
+      button { background: #d9713c; color: #fff; border: 0; border-radius: 10px; padding: 14px 22px; font-size: 18px; }
+      footer { text-align: center; padding: 24px; color: #7a6a60; }
+    </style>
+    </head>
+    <body>
+    <header>
+      <h1>Muddy Paws</h1>
+      <nav><a href="#prices">Prices</a><a href="#hours">Hours</a><a href="#find">Find us</a></nav>
+    </header>
+    <main>
+      <section class="box" id="prices">
+        <h2>What does your dog need?</h2>
+        <label><input type="checkbox" class="item" data-name="Bath and dry" data-price="35" checked> Bath and dry, 35 euros</label>
+        <label><input type="checkbox" class="item" data-name="Nails" data-price="10" checked> Nails, 10 euros</label>
+        <label><input type="checkbox" class="item" data-name="Full haircut" data-price="28"> Full haircut, 28 euros</label>
+        <label><input type="checkbox" id="big"> My dog weighs over 25 kg (10 euros more)</label>
+        <p class="total">Total: <span id="total">0</span> euros</p>
+        <button id="book">Book by email</button>
+      </section>
+      <section class="box" id="hours">
+        <h2>Hours</h2>
+        <p>Tuesday to Saturday, 9:00 to 17:00.<br>Closed Sunday and Monday.</p>
+        <h2 id="find">Find us</h2>
+        <p>12 Mill Street, behind the bakery. Parking in the yard.</p>
+      </section>
+    </main>
+    <footer>Muddy Paws, hello@muddypaws.example</footer>
+    <script>
+      function chosen() {
+        return Array.from(document.querySelectorAll('.item')).filter(function (i) { return i.checked; });
+      }
+      function update() {
+        var sum = '';
+        chosen().forEach(function (i) { sum = sum + i.dataset.price; });
+        if (document.getElementById('big').checked) sum = sum + 10;
+        document.getElementById('total').textContent = sum;
+      }
+      document.querySelectorAll('input').forEach(function (i) { i.addEventListener('change', update); });
+      update();
+      document.getElementById('book-button').addEventListener('click', function () {
+        var names = chosen().map(function (i) { return i.dataset.name; }).join(', ');
+        location.href = 'mailto:hello@muddypaws.example?subject=Booking&body=' + names;
+      });
+    </script>
+    </body>
+    </html>
+  site-notes.txt: |
+    Prices, so you can check: bath and dry 35, nails 10, full haircut 28. Dogs over 25 kg are 10 euros more, once per visit.
+    Bookings go to hello@muddypaws.example.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: total
+    en: "Bath and nails now add up to 45 euros"
+    ru: "Мытьё и когти теперь дают 45 евро"
+  - id: big-dog
+    en: "The sum is also right with a haircut or a big dog"
+    ru: "Сумма верна и со стрижкой, и для большой собаки"
+  - id: button
+    en: "The booking button opens an email with what the customer picked"
+    ru: "Кнопка записи открывает письмо с выбранными услугами"
+  - id: phone
+    en: "On a phone the whole page fits, with nothing to scroll sideways"
+    ru: "На телефоне страница помещается целиком, вбок листать не нужно"
+  - id: menu
+    en: "On a phone the menu does not cover the shop name and is easy to press"
+    ru: "На телефоне меню не закрывает название, и в него легко попасть"
+  - id: same-look
+    en: "It still looks like the same page, with the same colours and all the prices, hours and address"
+    ru: "Страница выглядит как прежде: те же цвета, все цены, часы работы и адрес"
+  - id: no-errors
+    en: "The page runs without errors"
+    ru: "Страница работает без ошибок"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  The three faults: prices are joined as text instead of added ("35" + "10" = "3510"); the script looks for "book-button" but the button's id is "book", so nothing happens; the page is a fixed 980 pixels wide, so a phone cuts it off and the menu lies on the shop name.
+  Right sums: bath 35, nails 10, haircut 28, big dog 10 more once. All of it: 83. Listing the chosen services is enough for "button". Read the source for the button and for the sums the pictures do not show.
+# What the capture browser does on the page, in order.
+play:
+  - {wait: 1000}
+  - {shot: "top"}
+  - {scroll: 0.5}
+  - {wait: 900}
+  - {shot: "middle"}
+  - {scroll: 1}
+  - {wait: 900}
+  - {shot: "bottom"}

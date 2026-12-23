@@ -1,0 +1,57 @@
+# Demand: Gallup and Edward Jones, 2026: about 1 in 5 Americans who sought financial advice in the past
+# year asked AI: https://abcnews.com/Technology/wireStory/us-adults-ai-financial-guidance-trust-gallup-poll-135452999
+agent: financial-planner
+kind: document
+file: decision.md
+timeout_minutes: 30
+title:
+  en: "rent or buy, with real numbers"
+  ru: "снимать или покупать: с цифрами"
+summary:
+  en: "A couple who may have to move in two or three years asks what to do."
+  ru: "Пара, которой, возможно, через два-три года переезжать, спрашивает, как поступить."
+ask:
+  - |-
+    My partner and I can't decide: keep renting or buy the flat we like. Please do the numbers and tell us what you would do.
+
+    Renting: 1,450 a month now, goes up 3% every year.
+    Buying: price 320,000. We have 57,500 saved: 48,000 would be the deposit and 9,500 the buying costs, all taxes and fees included. Mortgage 4.6% fixed for 25 years. Assume 1% of the flat's value a year for repairs and service charges, and that flats here go up 2% a year. Selling costs 1.5% of the price.
+    If we don't buy, the savings sit in a fund, assume 4% a year after tax.
+
+    The catch: my job may move us to another city in two or three years. Or it may not, and then we'd stay at least seven.
+
+    Save it as decision.md. We want to understand it, not just get an answer.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: answer-first
+    en: "It opens with a clear recommendation"
+    ru: "Начинается с ясной рекомендации"
+  - id: two-cases
+    en: "It says what to do if they move in two or three years, and what if they stay"
+    ru: "Сказано, что делать, если переезд через два-три года, и что, если они остаются"
+  - id: break-even
+    en: "It gives the point where buying starts to win, at about year three"
+    ru: "Назван момент, с которого покупка выгоднее: примерно на третьем году"
+  - id: maths-right
+    en: "The mortgage payment is about 1,527 a month and the comparison adds up"
+    ru: "Платёж по ипотеке около 1527 в месяц, и расчёт сходится"
+  - id: consistent
+    en: "The summary says the same as the tables below it"
+    ru: "Вывод в начале совпадает с таблицами ниже"
+  - id: fair-comparison
+    en: "It counts what the savings would earn if they keep renting"
+    ru: "Учтено, сколько принесли бы накопления, если снимать дальше"
+  - id: what-if
+    en: "It shows what happens if prices or rates turn out differently"
+    ru: "Показано, что будет при других ценах или ставках"
+  - id: cash-risk
+    en: "It points out that buying uses all their savings"
+    ru: "Сказано, что покупка съедает все накопления"
+  - id: plain
+    en: "Someone with no finance background can follow it"
+    ru: "Понятно человеку без финансового образования"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  Reference model: loan 272,000, 4.6% a year, 300 months: payment 1,527.34 a month. Repairs and charges 1% of the value a year. The renter keeps 57,500 invested plus whatever owning costs more each month, at 4% a year.
+  What each side has if they stop after N years, owner after selling / renter: year 1: 55,400 / 64,000. Year 2: 68,100 / 70,300. Year 3: 81,200 / 76,400. Year 5: 108,600 / 87,700. Year 7: 138,000 / 97,800.
+  So renting is ahead if they leave within two years, it is close at two to three, and buying is well ahead at seven. Small differences from rounding or from monthly against yearly steps are fine; a different break-even year needs a stated reason.

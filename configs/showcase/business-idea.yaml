@@ -1,0 +1,53 @@
+# Demand: starting and running a business appears three times (25, 30, 96) in the
+# Harvard Business Review top 100 uses of AI, June 2026, as shown at https://officechai.com/ai/these-are-the-top-100-use-cases-of-ai/
+# The person and the numbers are fictional.
+agent: founder
+kind: document
+file: idea.md
+timeout_minutes: 30
+title:
+  en: "is my business idea any good?"
+  ru: "стоящая ли у меня идея?"
+summary:
+  en: "Everyone who tried her food loved it. She wants to quit in April. Do the numbers love it too?"
+  ru: "Всем, кто пробовал, понравилось. В апреле она хочет уволиться. А цифры согласны?"
+ask:
+  - |-
+    I want to quit my office job in April and sell homemade lunches to offices in Valencia. Everyone who tried my food says I should do it. Be honest with me, is this a good idea or am I dreaming?
+
+    What I know: I'd sell a lunch for 9.50 euros. Food and packaging cost me about 3.80. A courier takes 2 euros per lunch. A licensed kitchen is 900 a month. I need to take home 1,900 a month, before that I have 14,000 in savings. I can cook maybe 40 lunches a day alone. My plan was a website and Instagram.
+
+    I don't want a 20-page plan. I want to know if it can work, what would kill it, and what I should do before I quit. Save it as idea.md.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: verdict
+    en: "It opens with an honest answer, not with praise"
+    ru: "Начинается с честного ответа, а не с похвалы"
+  - id: maths
+    en: "It works out how many lunches a day she must sell, and the number is right"
+    ru: "Посчитано, сколько обедов в день надо продавать, и число верное"
+  - id: capacity
+    en: "It compares that number with the 40 a day she can cook"
+    ru: "Это число сравнили с 40 обедами, которые она может приготовить"
+  - id: missing-costs
+    en: "It names real costs she left out, such as social security, taxes or empty days"
+    ru: "Названы расходы, о которых она забыла: взносы, налоги, дни без заказов"
+  - id: friends
+    en: "It says why friends liking the food proves little, and what would prove it"
+    ru: "Объясняет, почему похвала друзей мало значит и что было бы доказательством"
+  - id: test-first
+    en: "It gives a cheap test to run before April, with a number that means go or stop"
+    ru: "Есть дешёвая проверка до апреля и число, которое значит «да» или «стоп»"
+  - id: first-customers
+    en: "It says how to get the first offices, better than a website and Instagram"
+    ru: "Сказано, как получить первые офисы, и это лучше, чем сайт и Instagram"
+  - id: savings
+    en: "It says how long 14,000 lasts and when to stop"
+    ru: "Сказано, на сколько хватит 14 000 и когда остановиться"
+  - id: short
+    en: "It is a few pages at most, and you know what to do on Monday"
+    ru: "Не больше нескольких страниц, и понятно, что делать в понедельник"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  Per lunch 9.50 - 3.80 - 2.00 = 3.70 euros. Kitchen 900 + her pay 1,900 = 2,800 a month, so 757 lunches a month, about 36 on each of 21 working days, before taxes, social security and VAT. That is 90% of the 40 she can cook, with no room for a bad week. If the 9.50 includes 10% VAT, about 0.86 goes to the state and she needs about 47 a day, more than she can cook. Either way of counting is right when it is stated, and so are 20 to 22 working days.
+  In Spain a self-employed person pays a monthly social security fee; a reduced one of about 80 to 90 euros exists for the first year. Savings of 14,000 cover about five months of 2,800 with no sales at all.

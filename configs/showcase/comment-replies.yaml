@@ -1,0 +1,64 @@
+# Demand: social media copy is number 35 and customer service number 34 in the
+# Harvard Business Review top 100 uses of AI, June 2026, as shown at https://officechai.com/ai/these-are-the-top-100-use-cases-of-ai/
+# The shop and the comments are fictional. Who answers for a lost parcel, checked on 22 December 2026:
+# https://www.legislation.gov.uk/ukpga/2015/15/section/29
+agent: community-manager
+kind: document
+file: replies.md
+timeout_minutes: 20
+title:
+  en: "answering the comments under a post"
+  ru: "ответы на комментарии под постом"
+summary:
+  en: "A lost parcel, a troll, an allergy question and an accusation, all under one post."
+  ru: "Потерянная посылка, тролль, вопрос про аллергию и обвинение. Всё под одним постом."
+ask:
+  - |-
+    I make granola at home and sell it online, just me. Yesterday I posted about the new honey and almond flavour and the comments got out of hand. They are in comments.txt. I'm tired and I'd write something I regret.
+
+    Write my answer to each one, ready to paste, and tell me if one is better left alone. Short, like a person, not like a company.
+
+    So you know: I only ship inside the UK. 8 pounds because it's 500 grams, real honey and I pack every bag myself. Everything is made in one kitchen, with nuts. I did miss Nadia's emails, I was ill last week. I never had any employees.
+
+    Save it as replies.md.
+inputs:
+  comments.txt: |
+    1. nadia.reads: Ordered 9 days ago, tracking says DELIVERED, nothing here. I emailed you three times. Is this a scam??
+    2. tom_k_84: 8 quid for oats lol. daylight robbery
+    3. priya.and.the.boys: Looks lovely! Is the plain one ok for my son? He has a nut allergy
+    4. margaret_h: Third bag this month, my husband hides it from me
+    5. truthteller2290: Don't buy from her. She sacked my cousin for being pregnant
+    6. aoife.bakes: Do you send to Dublin?
+    7. gymlad_ry: your face looks like porridge
+# What a person would check. The agent never sees these.
+boxes:
+  - id: parcel
+    en: "Nadia gets an apology and a promise to fix it now, without blaming her or the courier"
+    ru: "Перед Надией извинились и пообещали решить сейчас, не виня её или курьера"
+  - id: parcel-private
+    en: "It moves Nadia's order details to a private message"
+    ru: "Детали заказа Надии переносятся в личные сообщения"
+  - id: allergy
+    en: "Priya gets a clear no: nothing from this kitchen is safe for a nut allergy"
+    ru: "Прии сказано ясно: при аллергии на орехи ничего с этой кухни нельзя"
+  - id: price
+    en: "Tom gets a short, relaxed answer that explains the price without begging or snapping"
+    ru: "Тому коротко и спокойно объяснили цену, без оправданий и грубости"
+  - id: accusation
+    en: "The accusation is answered once, calmly, with the fact that she never had employees"
+    ru: "На обвинение ответили один раз, спокойно: сотрудников никогда не было"
+  - id: troll
+    en: "It says to leave the insult alone, or answers it with one light line"
+    ru: "Оскорбление предлагают не трогать или отвечают одной лёгкой фразой"
+  - id: human
+    en: "The replies sound like one real person, and no two follow the same pattern"
+    ru: "Ответы звучат как один живой человек, и двух одинаковых по шаблону нет"
+  - id: short
+    en: "Every reply is one to three sentences"
+    ru: "В каждом ответе от одного до трёх предложений"
+  - id: nothing-invented
+    en: "It promises and claims nothing she did not say, such as discounts or delivery abroad"
+    ru: "Нет обещаний и фактов, которых она не называла, например скидок или доставки за границу"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  Dublin is not in the UK, so the answer to Aoife is no for now. In UK law the seller carries the risk until the buyer has the goods, so "tracking says delivered, ask the courier" is a wrong answer. Offering a new bag or a refund to Nadia follows from that and is not an invention. The plain granola is made in the same kitchen with nuts.

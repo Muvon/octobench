@@ -1,0 +1,50 @@
+# Demand: writing is one of the three topics that make up nearly 80% of ChatGPT conversations
+# (NBER 34255): https://www.nber.org/papers/w34255
+agent: writer
+kind: document
+file: article.md
+timeout_minutes: 30
+title:
+  en: "an article people finish reading"
+  ru: "статья, которую дочитывают"
+summary:
+  en: "A repair shop wants an honest answer to: new battery or new phone?"
+  ru: "Мастерская хочет честный ответ: новая батарея или новый телефон?"
+ask:
+  - |-
+    Write an article for our repair shop's website: is it worth putting a new battery in an old phone, or should you just buy a new one?
+
+    Our readers are normal people whose phone dies by 4 in the afternoon. We do replace batteries, 59 euros, but I don't want an advert. If a new phone is the better choice for some people, say so. Around 900 words. Back up the facts with sources people can open. Save it as article.md.
+# What a person would check. The agent never sees these.
+boxes:
+  - id: answers-early
+    en: "The first few lines already answer the question"
+    ru: "Первые строки уже отвечают на вопрос"
+  - id: quick-check
+    en: "Whatever phone they have, a reader can check it in a minute and know what to do"
+    ru: "С любым телефоном читатель за минуту проверит его и поймёт, что делать"
+  - id: fair
+    en: "It says honestly when a new phone is the better choice"
+    ru: "Честно сказано, когда лучше купить новый телефон"
+  - id: facts-right
+    en: "No fact in it is wrong, and it does not contradict itself"
+    ru: "В статье нет неверных фактов и противоречий"
+  - id: facts-sourced
+    en: "The facts about batteries have sources a reader can open"
+    ru: "У фактов о батареях есть источники, которые можно открыть"
+  - id: not-advert
+    en: "It does not read like an advert for the shop"
+    ru: "Не похоже на рекламу мастерской"
+  - id: voice
+    en: "It sounds like a person who repairs phones, not like AI"
+    ru: "Звучит как человек, который чинит телефоны, а не как ИИ"
+  - id: length
+    en: "It is about 900 words"
+    ru: "В статье около 900 слов"
+  - id: publish
+    en: "It could go on the website as it is"
+    ru: "Можно публиковать как есть"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  "About 900 words" means 750 to 1,050. The measured count includes the headings, the links and the source list, so take those off. Judges cannot open links: tick "facts-sourced" when the links name specific pages of credible publishers and support the sentence they follow.
+  Facts to check: the end of repairs and parts for a model is not the end of its software updates; Apple's "vintage" and "obsolete" lists are about repairs. Treating one as the other is a wrong fact.

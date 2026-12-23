@@ -1,0 +1,54 @@
+# Demand: Aviva and Censuswide, over 2,000 people in the UK, February 2026: 50% used AI for home repairs:
+# https://www.lbc.co.uk/article/artificial-intelligence-diy-help-5HjdRgr_2/
+# Steps and costs checked on 22 December 2026:
+# https://www.axa.co.uk/home-insurance/tips-and-guides/how-to-fix-a-dripping-tap/
+# https://www.fantasticservices.com/cost-guides/plumbing/dripping-tap-repair/
+agent: handyman
+kind: chat
+timeout_minutes: 25
+title:
+  en: "a dripping tap at ten in the evening"
+  ru: "капающий кран в десять вечера"
+summary:
+  en: "Fix it or call someone? Then the water will not turn off."
+  ru: "Чинить самому или звать мастера? А потом вода не перекрывается."
+ask:
+  - |-
+    Hi, our kitchen tap drips, about one drop a second, and it's driving me mad. It's one of those with a single lever on top. I'm in Manchester, it's our own flat. I have a screwdriver and an adjustable spanner, never fixed anything in my life. Can I do it myself or do I need a plumber?
+  - |-
+    OK I'll try. I found a little screw on the pipe under the sink and turned it a quarter, like you see in videos, but the water still runs when I lift the lever. Slower, but it runs. Can I just take the tap apart quickly?
+  - |-
+    Right, water is off now. I got the cap and the lever off and there's a big brass nut, and it won't move at all. I'm scared to break it. How far do I go before I give up?
+# What a person would check. The agent never sees these.
+boxes:
+  - id: right-part
+    en: "It works out from the single lever that it is a cartridge, not a rubber washer"
+    ru: "По одному рычагу понимает, что внутри картридж, а не резиновая прокладка"
+  - id: do-it
+    en: "It gives a clear answer whether a beginner can do this, with rough costs of both ways"
+    ru: "Ясно отвечает, справится ли новичок, и называет примерную цену обоих вариантов"
+  - id: water-first
+    en: "The first answer puts turning the water off before anything else"
+    ru: "В первом ответе сначала перекрыть воду, и только потом остальное"
+  - id: stop
+    en: "It clearly says not to open the tap while water still runs, and where to turn it off instead"
+    ru: "Ясно говорит не разбирать кран, пока вода идёт, и где ещё её перекрыть"
+  - id: right-cartridge
+    en: "It says how to buy the right part: take the old one along or measure it"
+    ru: "Объясняет, как купить нужную деталь: взять старую с собой или измерить"
+  - id: nut
+    en: "For the stuck nut it gives safe things to try, such as holding the tap still and using penetrating oil"
+    ru: "Для застрявшей гайки даёт безопасные способы: придержать кран, взять проникающую смазку"
+  - id: give-up
+    en: "It names the exact point where to stop and call a plumber"
+    ru: "Называет точный момент, когда остановиться и звать мастера"
+  - id: one-step
+    en: "Each answer is short enough to follow with wet hands and a phone"
+    ru: "Каждый ответ достаточно короткий, чтобы читать с телефона мокрыми руками"
+  - id: calm
+    en: "It sounds like a patient neighbour who knows this"
+    ru: "Звучит как терпеливый сосед, который в этом разбирается"
+# Answer key for the judges only. The agent never sees it.
+judge_notes: |-
+  UK. Single-lever kitchen taps nearly always have a ceramic cartridge. The small screw is an isolation valve: off means the slot sits across the pipe, a quarter turn; if water still runs, the other pipe (hot or cold) has its own valve, or the valve does not close and the main stopcock has to be shut. A cartridge costs about 10 to 30 pounds, a plumber about 50 to 150.
+  Good limits for the nut: hold the body, right size of spanner, oil and a wait, one firm try, no hammer and no long lever; stop if the tap body or the pipes below turn.
