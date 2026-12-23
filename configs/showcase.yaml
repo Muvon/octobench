@@ -14,6 +14,8 @@ runs: 1
 # The others: the provider's file in octolib src/llm/providers.
 efforts:
   claude-haiku-5.5: [low, medium, high, xhigh, max]
+  claude-sonnet-5.6: [low, medium, high, xhigh, max]
+  claude-opus-5.6: [low, medium, high, xhigh, max]
   deepseek-v4.1-flash: [low, high, max]
   minimax-m4: [low, medium, high, xhigh, max]
   qwen4-max: [low, high, xhigh]
