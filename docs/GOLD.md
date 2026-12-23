@@ -25,6 +25,8 @@ item linked to its case, is under [docs/gold/results/](gold/results/).
 | octomind gpt-6.1-sol | 5 (2026-11-08 – 2026-11-10) | [octomind-gpt-6.1-sol.md](gold/results/octomind-gpt-6.1-sol.md) |
 | codex gpt-6.2-astra | 5 (2026-11-30 – 2026-12-01) | [codex-gpt-6.2-astra.md](gold/results/codex-gpt-6.2-astra.md) |
 | octomind gpt-6.2-astra | 5 (2026-11-30 – 2026-12-01) | [octomind-gpt-6.2-astra.md](gold/results/octomind-gpt-6.2-astra.md) |
+| octomind gpt-6.3-astra | 5 (2026-12-21 – 2026-12-23) | [octomind-gpt-6.3-astra.md](gold/results/octomind-gpt-6.3-astra.md) |
+| freehand gpt-6.3-astra | 5 (2026-12-21 – 2026-12-23) | [freehand-gpt-6.3-astra.md](gold/results/freehand-gpt-6.3-astra.md) |
 
 
 ## MiniMax M3.1 Flash paired campaign
