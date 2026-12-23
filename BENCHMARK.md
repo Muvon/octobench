@@ -177,9 +177,9 @@ _Most totals and all-attempt metrics are per-round means (min–max); pooled rat
 
 ### GPT-6.3 Astra
 
-Across five paired rounds (75 records per client), both clients passed 54/65 one-shots. Octomind passed 137/140 scored long-run turns and Freehand passed 140/140; all three misses were on ESLint turn 5. Both passed 85/85 assisted turns, included in the scored totals.
+Across five paired rounds (75 records per client), both clients passed 54/65 one-shots. Octomind passed 137/140 scored long-run turns and Freehand passed 140/140. All three misses concerned default-mode autofix assertions on ESLint turn 5 that were absent from the original smart-mode-only prompt; scores are retained as run ([protocol amendment](docs/gold/PROTOCOL.md#amendments)). Both passed 85/85 assisted turns, included in the scored totals.
 
-Timing ratios are withheld: there is no matching route-latency baseline for this image/model, and round 5 ran under a host swap waiver. Absolute agent times are descriptive. The tool and judge audits found 0 forbidden traces out of 1,848 and 0 short or unauditable judgments out of 410.
+Timing ratios are withheld: there is no matching route-latency baseline for this image/model, and round 5 ran under a host swap waiver. Retained timing-derived figures are descriptive. The tool and judge audits found 0 forbidden traces out of 1,848 and 0 short or unauditable judgments out of 410.
 
 Frozen versions per column:
 

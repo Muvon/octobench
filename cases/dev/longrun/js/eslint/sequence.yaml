@@ -146,9 +146,9 @@ turns:
       literals. It therefore reports comparisons like `` `hello` == "hello" ``
       and `` `a` != `b` ``.
 
-      Classify static template literals as literal string values for this check.
-      Templates containing expressions remain non-literal, and all other smart
-      mode behavior must stay unchanged.
+      Treat static template literals as string literals in this rule. Templates
+      containing expressions remain non-literal, and all other smart mode
+      behavior must stay unchanged.
     gold_sha: 75ec753226010867270787b412f3dae412e421e6
     pr_url: https://github.com/eslint/eslint/pull/21058
     test_paths: [tests/lib/rules/eqeqeq.js]

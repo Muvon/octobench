@@ -235,3 +235,17 @@ Compare time ratios only within a paired run set; never combine different models
   1.15× for prompts of 20K tokens or more. That share of a wall-time ratio is the
   route, not the client, so it is reported beside every time ratio and remeasured
   when the image or a client's route changes ([route-latency.md](route-latency.md)).
+- **2026-12-23 (V3 repair):** Turn 5 of the ESLint sequence asks to treat static
+  template literals as string literals "in this rule"; it used to say "for this
+  check", which pointed at smart mode only. The upstream pull request covers the
+  whole rule ("handle static template literals in `eqeqeq` rule"), and two
+  upstream assertions check the automatic fix in default mode. The instruction
+  still does not mention default mode or the automatic fix: finding them is part
+  of the task. The upstream tests are unchanged. In the
+  published paired rounds the same two assertions failed for both clients that ran
+  `gpt-6.2-astra` (Codex 4 of 5, Octomind 5 of 5) and for Octomind on
+  `gpt-6.3-astra` (3 of 5); Freehand passed them 5 of 5 on that model, and both
+  clients passed 5 of 5 on `gpt-6.1-sol`. Those results stay published as run,
+  with the old wording. ESLint sequence rounds run before this change are not
+  combined or compared with rounds run after it: a comparison that adds a client
+  reruns the sequence for every client in it.
