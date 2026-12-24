@@ -73,13 +73,16 @@ Non-negotiable invariants:
   failure modes, prompt style/source, specification level, test visibility, and
   capability demands.
 - Gold is a behavioral reference, not an exact patch target.
-- Prove fail-at-base and pass-with-gold-source before the requested client run.
+- When preparing a new or materially repaired case, prove fail-at-base and
+  pass-with-gold-source before the requested client run.
 - Keep gold source, protected tests, and upstream solution access sealed from
   the agent.
 - Classify infrastructure, unfairness, leakage, and nondeterminism separately
   from legitimate model failures.
-- After any harness repair, repeat proof and rerun the same requested
-  client/model; finalize only a trustworthy pass or legitimate model failure.
+- After a material case repair, repeat proof and rerun the same requested
+  client/model. After an infrastructure fix that leaves an admitted case
+  unchanged, skip proof and rerun only the affected invalid attempt on the same
+  client/model. Finalize only a trustworthy pass or legitimate model failure.
 
 ## GOLD Benchmark
 

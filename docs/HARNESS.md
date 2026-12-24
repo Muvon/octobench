@@ -470,9 +470,10 @@ tests must not manufacture a passing verdict.
 After a client run, audit raw traces for `/case` reads, upstream re-fetches, web
 search, mirrors, or other solution access. A leaked pass is invalid.
 
-## 10. Prove fail-to-pass before the requested client run
+## 10. Prove fail-to-pass during case preparation
 
-Every case MUST pass both proof legs in the agent image:
+Before the requested client run for a new or materially repaired case, the
+case MUST pass both proof legs in the agent image:
 
 1. Run setup at base and confirm objective validation fails for the intended
    missing behavior.
@@ -481,9 +482,17 @@ Every case MUST pass both proof legs in the agent image:
 
 Also confirm that setup itself succeeds, the failure is relevant rather than
 incidental, quality checks are meaningful, and the proof uses the same image
-and architecture as the scored campaign.
+and architecture as the requested client run for admission.
 
 A case that fails either proof leg does not enter the requested client run.
+For GOLD, the three repeats required by
+[Gate V](gold/PROTOCOL.md#gate-v--validity-every-candidate-no-model-calls) are
+part of this preparation and admission proof. When running the previously
+admitted frozen GOLD suite, retain the existing evidence: another client or
+model, round, campaign, rebuilt runner, or changed image ID alone does not
+require new proof. If a case needs material repair, re-prove only the affected
+case or sequence. Version recording, preflight smokes, isolation, and audits
+still apply.
 
 ## 11. Run, audit, and finalize on the requested client
 
@@ -517,8 +526,10 @@ Use the following repair loop:
    fault, repair that layer.
 4. If the agent accessed the solution, discard the contaminated run and close
    the leak.
-5. After any case or harness repair, repeat mechanical proof and rerun the same
-   requested client/model before finalizing.
+5. After a material case repair, repeat mechanical proof and rerun the same
+   requested client/model before finalizing. After an infrastructure fix that
+   leaves an admitted case unchanged, skip proof and rerun only the affected
+   invalid attempt on the same client/model.
 
 Do not modify a fair case merely to turn a pass into a failure or a failure into
 a pass.

@@ -30,6 +30,9 @@ different granularity. Heaviness is therefore measured in tokens, not calls.
 
 ## Gate V — validity (every candidate, no model calls)
 
+Apply this gate when preparing a new candidate or materially repairing a case
+for admission. Keep the proof logs as admission evidence.
+
 - **V1 proof:** fail at base and pass with gold source on the frozen agent
   image (`scripts/verify_case.sh`, `scripts/verify_longrun.sh`); log kept.
 - **V2 determinism:** base validation fails and gold validation passes 3 of 3
@@ -46,7 +49,9 @@ different granularity. Heaviness is therefore measured in tokens, not calls.
   the gold proof (seen: `anyio_tls_idna2008` fails with gold on the current
   image because `trio`/`trustme`/`pytest` float).
 
-An item failing any gate is repaired and re-proven, or dropped.
+An item failing any gate is repaired and re-proven, or dropped. Repeat proof
+only for the affected case or sequence; unchanged admitted items retain their
+existing proof.
 
 **Only the maintainers' tests judge.** Validation runs the upstream tests from
 the gold commit, unmodified; GOLD never authors, edits or replaces test code.
@@ -133,6 +138,12 @@ contribute calibration outcomes or efficiency.
   each sequence.
 
 ## Publication runs
+
+Run the previously admitted frozen suite using its existing Gate V evidence.
+A different client or model, a new round or campaign, a rebuilt runner, or a
+changed image ID does not by itself require repeating V1 or V2. Version
+recording, preflight smokes, isolation, and audits still apply. If a case needs
+material repair, return that case to Gate V before running it again.
 
 - Frozen versions (image, client binaries, configs) recorded with results.
 - Rounds per column: one-shots enough to reach SE(log cost ratio) ≤ 0.05 using
@@ -249,3 +260,6 @@ Compare time ratios only within a paired run set; never combine different models
   with the old wording. ESLint sequence rounds run before this change are not
   combined or compared with rounds run after it: a comparison that adds a client
   reruns the sequence for every client in it.
+- **2026-12-23 (Gate V scope):** Clarified that fail-to-pass proof and three
+  repeats are for case preparation and admission, not publication runs of
+  already admitted cases. Existing selections and evidence are unchanged.
