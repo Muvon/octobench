@@ -1,0 +1,88 @@
+id: python_mypy_two_sided_inference
+name: Infer generic calls from arguments and context together
+category: dev
+difficulty: expert
+timeout_minutes: 90
+meta:
+  repo: https://github.com/python/mypy
+  pr_url: https://github.com/python/mypy/pull/22286
+  issue_url: https://github.com/python/mypy/issues/22063
+  pr: 22286
+  task_type: bug-fix
+  failure_modes: [rejected-valid-input, wrong-result]
+  prompt_source: composite
+  prompt_style: reproduction-report
+  spec_level: symptom-led
+  test_visibility: mixed
+  capability_tags: [debugging, cross-file, type-system, compatibility]
+  target_branch: master
+  merged_at: 2026-11-04
+  provenance_note: >-
+    Written by mypy core developer Ivan Levkivskyi, reviewed and approved by core
+    developer Shantanu Jain. The author discusses his own investigation of the
+    results in the pull request. No AI-authorship marker in the commits,
+    trailers or description.
+  validation_note: >-
+    Three upstream expectations changed by the pull request are not run, because
+    they pin an outcome that the request does not determine: the order of a
+    printed union in testInferenceContextBothSidesJoin, and the narrowed type in
+    two older cases. testInferenceContextBothSidesSlack needs Python 3.13 and is
+    skipped by the suite on the image's Python 3.11.
+  base_sha: 49d0cfcdc24d19b83dc3b8ed7996a74f1a43df75
+  gold_sha: 902ebb2a29df611e642e28b39bd8cbeb4eb1c876
+  verified: true # fail-to-pass proven 3x 2026-12-27 (scripts/verify_case.sh, VERIFY_REPEAT=3)
+  test_paths:
+    - test-data/unit/check-functions.test
+    - test-data/unit/check-inference-context.test
+    - test-data/unit/check-parameter-specification.test
+    - test-data/unit/check-python313.test
+    - test-data/unit/check-recursive-types.test
+    - test-data/unit/check-typeguard.test
+    - test-data/unit/check-typevar-tuple.test
+    - test-data/unit/check-warnings.test
+system_prompt: |
+  You are an autonomous software engineer working in an existing repository at the current directory.
+  Resolve the requested task completely, as the project's maintainers would. When done, stop.
+instruction: |
+  We have dozens of open reports that all come down to the same thing: when a
+  generic call has an expected type, mypy trusts that type too much, picks the
+  type variables from it alone and then complains about perfectly good arguments.
+
+  ```python
+  class B[T]: ...
+  class C(B[int]): ...
+  def first[T](xs: list[T]) -> T: ...
+  def add[T, S](x: list[T], y: list[S]) -> list[T | S]: ...
+  def fun[T](values: Iterable[T], value: list[T]) -> tuple[T | None, T | None]: ...
+
+  cs: list[C]
+  b: B[int] = first(cs)                      # error: "list" is invariant ...
+
+  a: list[int]; s: list[str]
+  e: list[int | str] = add(a, s)             # error, fine without the annotation
+
+  x, y = fun(values, my_list)                # error, "result = fun(...)" is fine
+
+  def show(it: Iterable[int | str]) -> None: ...
+  def key(item: int) -> int: ...
+  show(sorted(a, key=key))                   # error about "key"
+  ```
+
+  All of these should pass. Please fix the inference itself instead of adding one
+  more special case: if some choice of type variables satisfies both the arguments
+  and the expected type, the call is fine, and the result should be as precise as
+  the arguments allow. So with `def same[T](x: T) -> T` and `b: B[int]`, `b = same(C())`
+  narrows `b` to `C`. The same has to work for functions using `ParamSpec`
+  (e.g. passing a function whose parameters have defaults where `C[[], None]` is
+  expected) and `TypeVarTuple` (assigning `pack(C(), C())` to a `tuple[A, B]`
+  variable narrows it).
+
+  Two warnings are lost for the same reason and should start working:
+  `--warn-return-any` for `return same(a)` where `a` is `Any` and the function returns
+  `list[int]`, and `--warn-redundant-casts` for `cast(list[int], identity(xs))` where
+  `identity(xs)` already is a `list[int]`.
+
+  If nothing satisfies both sides, keep reporting the error against the expected
+  type, with the same messages as today. Code that passes now, including code with
+  recursive type aliases or lists of classes with different constructors and
+  metaclasses, must keep passing, whatever the order of the items.

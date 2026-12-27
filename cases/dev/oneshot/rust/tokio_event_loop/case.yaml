@@ -1,0 +1,127 @@
+id: rust_tokio_event_loop
+name: Drive a current-thread runtime from a host event loop
+category: dev
+difficulty: expert
+timeout_minutes: 120
+meta:
+  repo: https://github.com/tokio-rs/tokio
+  pr_url: https://github.com/tokio-rs/tokio/pull/8479
+  pr: 8479
+  task_type: feature
+  failure_modes: []
+  prompt_source: composite
+  prompt_style: implementation-request
+  spec_level: full-spec
+  test_visibility: hidden
+  capability_tags: [cross-file, api-design, concurrency, lifecycle, state-management]
+  target_branch: master
+  merged_at: 2026-12-19
+  provenance_note: >-
+    Written by Guy Bedford with commits by Tokio maintainer Alice Ryhl, who
+    designed the API in the pull request discussion and approved it. Tested
+    downstream by NGINX and Node.js integrators during review. No AI-authorship
+    marker in the commits, trailers or description.
+  base_sha: 7f8f1b08f8804a3ebc0b237f8cbf1ecb6bb8db01
+  gold_sha: 1f8d97c74d7f0d86201b804ee7dc39a5a53cce2e
+  verified: true # fail-to-pass proven 3x 2026-12-27 (scripts/verify_case.sh, VERIFY_REPEAT=3)
+  test_paths:
+    - tokio/tests/rt_event_loop.rs
+    - tokio/tests/support/event_loop.rs
+    - tokio/tests/async_send_sync.rs
+system_prompt: |
+  You are an autonomous software engineer working in an existing repository at the current directory.
+  Resolve the requested task completely, as the project's maintainers would. When done, stop.
+instruction: |
+  People keep asking how to run Tokio on a thread that already has an event loop
+  (libuv, NGINX workers, GUI toolkits). Please add a manually driven
+  `current_thread` runtime for that, under `tokio_unstable`, in a new public
+  module `tokio::runtime::event_loop`. The API I have in mind:
+
+  ```rust
+  impl Builder {
+      pub fn build_event_loop(&mut self) -> io::Result<EventLoop>;
+      pub fn build_local_event_loop(&mut self, options: LocalOptions) -> io::Result<LocalEventLoop>;
+      pub fn on_work_available<F>(&mut self, f: F) -> &mut Self
+      where F: Fn() + Send + Sync + 'static;
+  }
+
+  impl EventLoop {
+      pub fn handle(&self) -> &Handle;
+      pub fn enter(&self) -> EnterGuard<'_>;
+      pub fn tick(&mut self, max_tasks: usize) -> usize;
+      pub fn tick_with<F: FnOnce() -> R, R>(&mut self, max_tasks: usize, f: F) -> (usize, R);
+      pub fn next_sleep(&self) -> Option<Duration>;
+      #[cfg(unix)]
+      pub fn event_fd(&self) -> Option<RawFd>;
+      pub fn park(&mut self, timeout: Option<Duration>);
+      pub fn park_and_tick(&mut self, timeout: Option<Duration>, max_tasks: usize) -> usize;
+      pub fn unparker(&self) -> Unparker;
+      pub fn shutdown_timeout(self, duration: Duration);
+      pub fn shutdown_background(self);
+  }
+  // LocalEventLoop: the same, plus
+  //     pub fn spawn_local<F>(&self, future: F) -> JoinHandle<F::Output>  (F: Future + 'static)
+  // Unparker: pub fn unpark(&self)
+  ```
+
+  `EventLoop` and `Unparker` are `Send + Sync`, `LocalEventLoop` is neither, and
+  `Unparker` is `Clone`. An `EventLoop` may move to another thread between ticks.
+
+  - `tick` always polls the I/O and timer drivers once without blocking, whatever
+    is already queued, then polls up to `max_tasks` ready tasks, including those
+    the drivers just woke. It returns how many it polled. `max_tasks == 0` only
+    turns the drivers. A task that yields is ready again on the next tick, not in
+    the same one. Runtime metrics are up to date when it returns.
+  - `tick_with` first runs `f` inside the runtime context, as part of the turn:
+    what `f` spawns or wakes runs in the same tick and does not notify the host
+    through the descriptor or the callback. If `f` panics, the loop stays usable.
+  - `next_sleep` is how long the host may sleep before the next `tick`:
+    `Some(ZERO)` when there is anything to do now, `Some(d)` until the next
+    timer (never more than what is left of it, so not rounded up), `None` if
+    nothing is scheduled. "Anything to do" covers tasks left over by
+    `max_tasks`, an unconsumed `unpark`, wakeups that arrived during the tick,
+    work queued by a turn that panicked, and I/O events the last poll may have
+    left in the kernel because it filled its event batch.
+  - `event_fd` is the I/O driver's own descriptor (epoll or kqueue), `None`
+    without the I/O driver. It is readable when an idle loop gets work of any
+    kind except a timer expiring, and not readable while the loop is idle. Hosts
+    may watch it edge-triggered. A timer registered from another thread that is
+    due before what `next_sleep` last told the host also makes it readable, even
+    if other timers were cancelled in between; registering one during a tick
+    does not.
+  - `park` blocks until there is work, a timer is due, `timeout` elapses or
+    `Unparker::unpark` is called, and dispatches I/O and timers but runs no tasks.
+    It doesn't block if there already is something to do. `park_and_tick` is the
+    same followed by a batch of tasks, with a single turn of the drivers.
+    `on_thread_park`/`on_thread_unpark` hooks run only if the loop had nothing to
+    do and may block, so never with a zero timeout, and work supplied by the park
+    hook ends the wait.
+  - An `unpark` while nobody is parked is remembered and consumed by the next
+    `tick`, `park` or `park_and_tick`; one that arrives during a park is consumed
+    by that park. It never cuts short more than one of them.
+  - `on_work_available` is called when an idle loop gets work: a spawn, a task
+    wake, an `unpark`, or a nearer timer registered elsewhere. Once per idle
+    period, on the waking thread. A new idle period starts whenever `tick`, `park`
+    or `park_and_tick` returns, even if tasks are left over. It is not called for
+    I/O readiness, expiring timers, wakeups during a tick or park (`next_sleep`
+    reports those), or once the loop is shutting down.
+
+  With a paused clock, a tick that has nothing to run and wasn't unparked advances
+  the clock to the next timer and runs what that wakes; `next_sleep` is
+  `Some(ZERO)` while such a timer is pending. `park` advances the clock by at
+  most its `timeout` instead of sleeping. `park_and_tick` with a zero timeout
+  advances it like `tick`, so a host can always pass it `next_sleep`. As in `block_on`, a running
+  `spawn_blocking` task holds the clock back, and then `next_sleep` reports the
+  timer's remaining time.
+
+  Ticking or parking inside a runtime panics and leaves the loop intact. If a task
+  panics under `UnhandledPanic::ShutdownRuntime`, that turn and all later ones
+  panic, without waiting. Dropping the loop shuts the runtime down.
+  Building either loop from a multi-thread builder panics with "multi_thread is not
+  supported for an event loop". `build` and `build_local` panic with
+  "`on_work_available` requires `build_event_loop` or `build_local_event_loop`" if
+  the callback is set.
+
+  No wakeup may ever get lost, from whichever thread and at whatever moment it
+  arrives. Existing runtimes must keep behaving exactly as they do now. You don't
+  need to add special support for wasm.

@@ -1,0 +1,69 @@
+id: python_pydantic_json_model_fields
+name: Make JSON model validation agree with Python validation
+category: dev
+difficulty: expert
+timeout_minutes: 90
+meta:
+  repo: https://github.com/pydantic/pydantic
+  pr_url: https://github.com/pydantic/pydantic/pull/13275
+  pr: 13275
+  task_type: bug-fix
+  failure_modes: [wrong-result, accepted-invalid-input, data-loss]
+  prompt_source: pr-derived
+  prompt_style: symptom-report
+  spec_level: behavioral
+  test_visibility: hidden
+  capability_tags: [parser, state-consistency, cross-language, ordering, edge-cases]
+  target_branch: main
+  merged_at: 2026-10-27T14:36:19Z
+  provenance_note: >-
+    Written by a pydantic maintainer with commits from a second maintainer, who
+    also reviewed and approved it. No declared AI use or AI co-author. Two
+    review bots commented on the pull request; they wrote no code.
+  base_sha: 08d49ca97c113f4890d77471872de4f43d05c71f
+  gold_sha: 4c65dbda9970a488e2ff21c8693fc6f6d70a3358
+  verified: true # fail-to-pass proven 3x 2026-12-27 (scripts/verify_case.sh, VERIFY_REPEAT=3)
+  test_paths:
+    - tests/conftest.py
+    - tests/test_aliases.py
+    - tests/test_main.py
+    - tests/test_types.py
+    - tests/types/test_model.py
+system_prompt: |
+  You are an autonomous software engineer working in an existing repository at the current directory.
+  Resolve the requested task completely, as the project's maintainers would. When done, stop.
+instruction: |
+  `Model.model_validate_json(data)` and `Model.model_validate(json.loads(data))`
+  give us different results for the same input. We found these so far:
+
+  - With `AliasChoices('first_name', 'fname')` and both keys in the input, the
+    unused key disappears in JSON mode. In Python mode it is extra data, so it
+    ends up in `model_extra`, or is an error with `extra='forbid'`. The same
+    goes for a key that only matches a field name or alias that isn't used for
+    validation: `Page.model_validate_json('{"page_size": 50}')` quietly returns
+    the default when the alias is `pageSize`, even with `extra='forbid'`.
+  - `{"foo": {"bar": 1}, "foo": 2}` with `AliasPath('foo', 'bar')` still finds the
+    `1`. The last duplicate has to replace the earlier value completely, at any
+    depth, before a field looks for its value.
+  - In JSON mode extras are validated as they come in, mixed with the fields.
+    Fields have to go first, in the order they are defined, then the extras in
+    input order, so validators for extras can see the fields in `info.data`.
+  - The key type of `__pydantic_extra__` (`dict[Annotated[str, ...], int]`) is
+    ignored in JSON mode. Keys should be validated the way `dict` keys are in
+    JSON.
+
+  Please make the JSON path agree with the Python path in general, not only for
+  these examples: values, `model_fields_set`, extras, which validators run and
+  how often, defaults, and the errors with their order and `input`.
+
+  Three things are wrong in Python mode as well, please fix them in both modes:
+
+  - If both the key and the value of an extra are invalid, report both errors, the
+    key's first. Currently only the key's error is reported.
+  - Validators for the keys and values of extras get `None` as `info.data`. They
+    should see the validated fields.
+  - A validator that raises `PydanticUseDefault` for a field without a default ends
+    in a `SchemaError`. Report the field as `missing` instead.
+
+  The Rust code is in `pydantic-core`; `maturin develop --manifest-path
+  pydantic-core/Cargo.toml` rebuilds it into the active environment.

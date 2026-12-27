@@ -1,0 +1,70 @@
+id: rust_nushell_stream_in
+name: Stream a block's input when it pipes the input variable once
+category: dev
+difficulty: expert
+timeout_minutes: 120
+meta:
+  repo: https://github.com/nushell/nushell
+  pr_url: https://github.com/nushell/nushell/pull/19676
+  pr: 19676
+  task_type: behavior-change
+  failure_modes: [hang, performance-regression]
+  prompt_source: composite
+  prompt_style: outcome-request
+  spec_level: behavioral
+  test_visibility: hidden
+  capability_tags: [cross-file, compiler, streaming, compatibility]
+  target_branch: main
+  merged_at: 2026-12-03
+  provenance_note: >-
+    Written by Nushell maintainer Darren Schroeder (fdncred). Maintainer
+    WindSoilder requested changes, then approved. No AI-authorship marker in the
+    commits, trailers or description.
+  base_sha: 8015ae93f04713de9a17f954176bbe9788cc1101
+  gold_sha: 559515cc37432f168381550c8a16de304bdcf091
+  verified: true # fail-to-pass proven 3x 2026-12-27 (scripts/verify_case.sh, VERIFY_REPEAT=3)
+  test_paths:
+    - tests/eval/mod.rs
+    - crates/nu-command/tests/commands/save.rs
+    - crates/nu-command/tests/commands/debug/metadata_access.rs
+system_prompt: |
+  You are an autonomous software engineer working in an existing repository at the current directory.
+  Resolve the requested task completely, as the project's maintainers would. When done, stop.
+instruction: |
+  A block that uses `$in` reads all of its input before it runs. So this never
+  finishes, and with a big file it needs hundreds of MB:
+
+  ```nu
+  def f [] { $in | first 3 }
+  1.. | each {|i| $i} | f
+  ```
+
+  Without the `$in |` it streams fine. Please make the `$in` version stream too.
+
+  It should stream whenever a statement starts with `$in` and the block uses `$in`
+  nowhere else: in `def`, `do`, closures and `if` bodies, a bare `{ $in }`, in the
+  middle of a pipeline (`s | $in | first 2`), and inside parentheses, also nested
+  ones (`($in | first 2)`). `$in` in an argument of a later command in the pipeline
+  is that command's own input and doesn't count. If `$in` is used twice, or not at
+  the start of the statement, or as a value (`let x = $in`, `[$in]`, `$in.0`), it
+  still collects, and every use sees the complete input.
+
+  Setup statements in front must not get in the way:
+  `def f [] { let n = 3; $in | first $n }` has to stream as well. For that, change
+  who gets the input in a block that uses `$in`: it goes to the first statement
+  that uses `$in`, and the statements before it get nothing. That holds for the
+  whole statement as if it were the first one in the block, so in
+  `[1 2] | do { let n = 1; append $in }` the `append` gets the input on its pipeline
+  too and returns `[1, 2, 1, 2]`, an external there reads it on stdin, and an `if`
+  or `match` there passes it on to its bodies. Blocks that don't use `$in` keep
+  working as they do now.
+
+  When it streams, `$in |` must make no difference to the data: everything after it
+  gets exactly what it would get without the `$in |`. In particular the output of an
+  external keeps its last newline (`$in | hash md5`, `$in | into binary`, passing it
+  to another external, or returning it from the block, also with `do -c`). Errors
+  and `metadata` should still point at `$in` in the source.
+
+  You can check with `view ir`: `view ir { $in | first 3 }` should show neither a
+  `collect` nor storing `$in` in a variable. If something in the repo relied on the
+  old rule, update it.

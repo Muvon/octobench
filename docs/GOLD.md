@@ -10,14 +10,16 @@ shipped system prompt. The reported dimensions stay separate:
 
 The suite is designed to expose differences in client navigation, tool use,
 context handling, and verification on substantial repository work. It is not a
-model comparison. The current suite contains 13 one-shots and two 15-turn
-sequences. It was frozen on 2026-10-15.
+model comparison. The current suite contains 15 one-shots and three
+sequences of 14 or 15 turns. It was frozen on 2026-10-15 and
+[refreshed on 2026-12-27](#refresh-of-2026-12-27).
 
 ## Results
 
 The aggregate table is published in the GOLD section of
 [BENCHMARK.md](../BENCHMARK.md); each column's per-round record, with every
-item linked to its case, is under [docs/gold/results/](gold/results/).
+item linked to its case, is under [docs/gold/results/](gold/results/). Every
+column below ran the October suite of 13 one-shots and two sequences.
 
 | Column | Rounds | Per-round record |
 |---|---|---|
@@ -49,12 +51,56 @@ bash ~/bin/gold_paired.sh gold minimax-m3.1-flash 5 gold-paired-codex-pi codex p
 SH
 ```
 
-Five rounds per pair cover all 13 one-shots and both uncapped sequences.
+Five rounds per pair cover every one-shot and every uncapped sequence of the suite.
 The image pins Octomind 0.73.2, Codex 0.172.0, and Pi 1.6.1. The dev launcher
 uses OpenCode 2.4.2 for native Code Mode. All four request medium reasoning on OpenRouter.
 Codex uses Responses, and the other three use Chat Completions.
 
-## Selection and admission
+## Refresh of 2026-12-27
+
+The suite grew from 13 one-shots and two sequences to 15 one-shots and three
+sequences. Results published before this date used the October suite and are not
+combined or compared with results from the new one.
+
+Removed items passed in all 20 published `gpt-6.3-astra` runs (Codex, Pi,
+Octomind and Freehand, five rounds each), so they no longer separated clients by
+solve rate. The one-shots also averaged less than the 2M-token bar:
+
+| Removed item | Mean tokens per run |
+|---|---|
+| [`react_hidden_hydration_hang`](../cases/dev/oneshot/js/react_hidden_hydration_hang/case.yaml) | 0.57M |
+| [`cargo_locked_prerelease`](../cases/dev/oneshot/rust/cargo_locked_prerelease/case.yaml) | 1.21M |
+| [`nushell_finally_unwind`](../cases/dev/oneshot/rust/nushell_finally_unwind/case.yaml) | 1.58M |
+| [`wasmtime_sync_lower_async_entry`](../cases/dev/oneshot/rust/wasmtime_sync_lower_async_entry/case.yaml) | 1.65M |
+| [`eslint`](../cases/dev/longrun/js/eslint/sequence.yaml), 14 scored turns | 4.05M |
+
+New items were merged between 2026-10-23 and 2026-12-25, after the 2026-05-18
+knowledge cutoff of `gpt-6.3-astra`. Each one passed the four gates listed under
+[Selection and admission](#selection-and-admission-in-october-2026). The
+calibration runs used Codex with `gpt-6.3-astra`; they are selection evidence, not
+results. Octomind has not run the new items yet.
+
+| New item | Language | Upstream PR | Merged | Codex calibration |
+|---|---|---|---|---|
+| [`vue_vapor_group_slot_rows`](../cases/dev/oneshot/js/vue_vapor_group_slot_rows/case.yaml) | JavaScript | [vuejs/core#16834](https://github.com/vuejs/core/pull/16834) | 2026-12-25 | FAIL 5.1M |
+| [`svelte_state_eager_outgoing`](../cases/dev/oneshot/js/svelte_state_eager_outgoing/case.yaml) | JavaScript | [sveltejs/svelte#19732](https://github.com/sveltejs/svelte/pull/19732) | 2026-12-16 | FAIL 4.0M; FAIL 2.3M |
+| [`mypy_two_sided_inference`](../cases/dev/oneshot/python/mypy_two_sided_inference/case.yaml) | Python | [python/mypy#22286](https://github.com/python/mypy/pull/22286) | 2026-11-04 | FAIL 3.4M; FAIL 3.7M |
+| [`pydantic_json_model_fields`](../cases/dev/oneshot/python/pydantic_json_model_fields/case.yaml) | Python | [pydantic/pydantic#13275](https://github.com/pydantic/pydantic/pull/13275) | 2026-10-27 | FAIL 1.5M; FAIL 1.9M |
+| [`nushell_stream_in`](../cases/dev/oneshot/rust/nushell_stream_in/case.yaml) | Rust | [nushell/nushell#19676](https://github.com/nushell/nushell/pull/19676) | 2026-12-03 | PASS 7.0M |
+| [`tokio_event_loop`](../cases/dev/oneshot/rust/tokio_event_loop/case.yaml) | Rust | [tokio-rs/tokio#8479](https://github.com/tokio-rs/tokio/pull/8479) | 2026-12-19 | PASS 6.4M |
+| [`streamdown`](../cases/dev/longrun/js/streamdown/sequence.yaml), 15 turns | TypeScript | vercel/streamdown, 15 pull requests listed in the sequence | 2026-12-07 – 2026-12-22 | 13/14 scored turns 26.7M |
+| [`eslint_fixes`](../cases/dev/longrun/js/eslint_fixes/sequence.yaml), 14 turns | JavaScript | eslint/eslint, 14 pull requests listed in the sequence | 2026-10-23 – 2026-12-16 | 13/14 turns 22.7M |
+
+Every failure in the table is a miss of behaviour the instruction states. One
+earlier `tokio_event_loop` run is void: it failed on a rounding rule the
+instruction did not state, which was then added. The `eslint_fixes` count
+corrects turn 12: the client's change passed the upstream tests, but the harness
+recorded a failure because the sequence listed a directory as a test path. That
+listing is fixed. After the calibration runs, test files that measure wall time
+were also removed from the affected `streamdown` turns, and both sequences were
+proven again.
+
+## Selection and admission in October 2026
 
 Every item comes from real, merged, human-authored upstream work. The 11
 one-shots mined for this suite were merged between 2026-09-08 and 2026-10-12;
@@ -98,6 +144,10 @@ the suite's React item: React is too widely used to leave out of the
 JavaScript core.
 
 ## Frozen items
+
+This is the October 2026 selection record. The five items removed in the
+[December refresh](#refresh-of-2026-12-27) stay listed because published results
+link to them.
 
 Calibration cells show `verdict tokens`, with tokens in millions. Multiple
 entries are repeat samples. These are selection runs, not baseline results.
@@ -148,7 +198,9 @@ the intended cumulative repository state.
 - DuckDB turn 6 is unscored because no admissible upstream test asserts the
   row-group pruning behavior at the core of the task; the selected generic
   tests pass without the simplification.
-- ESLint turn 7 is unscored because its upstream tests cover the
+- Streamdown turn 2 is unscored because no upstream test checks what the new
+  `streamdown/core` entry imports; an entry that still loads `rehype-raw` passes.
+- Turn 7 of the removed October ESLint sequence is unscored because its upstream tests cover the
   override/implements exemptions, not computed literal keys under name-based
   ignores; a fix missing the requested core behavior can pass them.
 

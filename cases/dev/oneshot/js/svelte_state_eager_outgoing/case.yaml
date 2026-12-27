@@ -1,0 +1,85 @@
+id: js_svelte_state_eager_outgoing
+name: Keep eager state reads working in outgoing branches
+category: dev
+difficulty: expert
+timeout_minutes: 90
+meta:
+  repo: https://github.com/sveltejs/svelte
+  pr_url: https://github.com/sveltejs/svelte/pull/19732
+  issue_url: https://github.com/sveltejs/svelte/issues/19598
+  pr: 19732
+  task_type: bug-fix
+  failure_modes: [wrong-result]
+  prompt_source: composite
+  prompt_style: reproduction-report
+  spec_level: behavioral
+  test_visibility: hidden
+  capability_tags: [cross-file, state-management, lifecycle, concurrency]
+  target_branch: main
+  merged_at: 2026-12-16
+  provenance_note: >-
+    Written by Svelte maintainer Rich Harris, reviewed and merged by maintainer
+    Simon Holthausen. All commits in the pull request are by these two people;
+    no AI-authorship marker in the commits, trailers or description. A review
+    bot also approved the pull request.
+  base_sha: 2a6fd9a1108225efd3c587d0da05dfbe096de4f7
+  gold_sha: f916714a476a0f9054aad73bb36c5d03f0125bdf
+  verified: true # fail-to-pass proven 3x 2026-12-27 (scripts/verify_case.sh, VERIFY_REPEAT=3)
+  test_paths:
+    - packages/svelte/tests/runtime-runes/samples/async-state-eager-boundary
+    - packages/svelte/tests/runtime-runes/samples/async-state-eager-error
+    - packages/svelte/tests/runtime-runes/samples/async-state-eager-first-read
+    - packages/svelte/tests/runtime-runes/samples/async-state-eager-initializer
+    - packages/svelte/tests/runtime-runes/samples/async-state-eager-mutation
+    - packages/svelte/tests/runtime-runes/samples/async-state-eager-nested-unskip
+    - packages/svelte/tests/runtime-runes/samples/async-state-eager-recovery
+    - packages/svelte/tests/runtime-runes/samples/async-state-eager-unrelated
+    - packages/svelte/tests/runtime-runes/samples/async-state-eager-unskip
+    - packages/svelte/tests/runtime-runes/samples/state-eager-unchanged
+system_prompt: |
+  You are an autonomous software engineer working in an existing repository at the current directory.
+  Resolve the requested task completely, as the project's maintainers would. When done, stop.
+
+instruction: |
+  `$state.eager` still breaks pages that are on their way out. With async mode
+  on, a branch stays on screen while its replacement is awaiting something, and
+  the latest state may no longer make sense for it:
+
+  ```svelte
+  <svelte:boundary>
+    {#if data}
+      {const id = $derived(prefix + data.id)}
+      <p>{$state.eager(id)}</p>
+    {:else}
+      <p>{await promise}</p>
+    {/if}
+    {#snippet failed(error)}<p>failed: {error.message}</p>{/snippet}
+  </svelte:boundary>
+  ```
+
+  Set `data = null` and the boundary fails with a TypeError, although the `{#if}`
+  is about to remove that branch anyway. #19695 only postponed the check a little,
+  which doesn't help if `promise` takes a second.
+
+  What I want: `$state.eager` shows the latest value whenever it can be computed.
+  When computing it throws, the reader shows the value from the render it belongs
+  to instead, exactly as if `$state.eager` wasn't there. It must stay live in that
+  state: if `prefix` changes while we wait, the paragraph updates, and once the
+  latest state is valid again it goes back to showing that, also when the derived
+  ends up at the value it had before the failure. This has to work wherever eager
+  reads are allowed, including the very first read of an expression and
+  `const id = $state.eager(data.id)` in a component's script.
+
+  If the expression throws in the reader's own render as well, that's a real error
+  and gets reported like any other. An error from a derived goes to the boundary
+  around the derived, not the one around the reader. Changing state inside an eager
+  expression must still fail with `state_unsafe_mutation`, also inside `untrack`.
+
+  Removals can overlap or be cancelled. If an outer and an inner block are both
+  being removed and only one of them comes back, nothing may fail, and the reader
+  has to show the latest value that works. After a cancelled removal, all reads in
+  the surviving branch have to be up to date, eager or not.
+
+  Please also check that effects don't run more often than needed: one state
+  change should run an effect with an eager read once, even if some unrelated
+  update is pending, and not at all if nothing it reads has changed.

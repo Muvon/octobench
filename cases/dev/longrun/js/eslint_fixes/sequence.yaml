@@ -1,0 +1,522 @@
+id: longrun_js_eslint_fixes_and_flow
+name: ESLint fixes, suggestions and control flow (14-turn sequence)
+language: javascript
+system_prompt: |
+  You are an autonomous software engineer working in an existing repository at the current directory.
+  Resolve the requested task completely, as the project's maintainers would. When done, stop.
+meta:
+  repo: https://github.com/eslint/eslint
+  target_branch: main
+  base_sha: 276021d5190f62c873002f7aa08cdcb345135bbe
+  verified: true # all turns fail-to-pass proven 3x 2026-12-27 (scripts/verify_longrun.sh, VERIFY_REPEAT=3)
+  prs: [21400, 21495, 21521, 21512, 21569, 21577, 21576, 21536, 21604, 21616, 21603, 21358, 21644, 21602]
+  continuity_theme: Fixes and suggestions that keep the meaning of the code, and rules that follow JavaScript semantics
+  provenance_note: >-
+    Fourteen chronological changes merged to main between 2026-10-23 and
+    2026-12-16. Every author ticked "I did not use AI to generate this PR", and
+    each was reviewed and merged by a maintainer. Changes that declare AI use
+    were left out.
+turns:
+  - name: Recognise property descriptors in func-name-matching
+    difficulty: complex
+    task_type: bug-fix
+    failure_modes: [crash, wrong-result]
+    prompt_source: pr-derived
+    prompt_style: reproduction-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [static-analysis, ast, edge-cases]
+    instruction: |
+      `func-name-matching` with `considerPropertyDescriptor: true` gets property
+      descriptors wrong, and crashes on the first of these:
+
+      ```js
+      Object.create(proto, { ...{ value: function value() {} } });
+      Object.defineProperty({ value: function value() {} }, "bar", {});
+      Object.defineProperties(obj, { "bar": { value: function bar() {} } });
+      Object.defineProperty(obj, "bar", { "value": function bar() {} });
+      Object.defineProperty(obj, "foo-bar", { value: function fooBar() {} });
+      ```
+
+      None of them should be reported. The first two objects aren't descriptors, so
+      there the ordinary check applies: a function under `value` should be called
+      `value`. In the next two the property is `bar`, no matter how the keys are
+      quoted or computed from a string, and `foo-bar` can't be a function name at all.
+
+      An object is only a descriptor when it is in the descriptor position of the real
+      global `Object.defineProperty`, `Reflect.defineProperty`,
+      `Object.defineProperties` or `Object.create`. Everywhere else use the ordinary
+      check, also when `Object` is a local variable.
+    gold_sha: d23a7f9eed78e2733fa2d17d7d7dbb9891bbb692
+    pr_url: https://github.com/eslint/eslint/pull/21400
+    test_paths: [tests/lib/rules/func-name-matching.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/rules/func-name-matching.js
+
+  - name: Keep parentheses in no-unneeded-ternary fixes
+    difficulty: medium
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: original-issue
+    prompt_style: reproduction-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [static-analysis, autofix, syntax-edge-cases]
+    instruction: |
+      The `no-unneeded-ternary` autofix breaks code when the test is in parentheses:
+
+      ```js
+      ({ a: 1 } === b) ? false : true;            // { a: 1 } !== b;
+      const f = () => ({ a: 1 } === b) ? false : true;
+      switch (x) { case(foo) ? true : true: break; }  // casetrue:
+      ```
+
+      When the comparison is inverted, its parentheses should stay, so the first line
+      becomes `({ a: 1 } !== b);`. When the whole expression is replaced by a boolean
+      right after a keyword like `case` or `return`, there has to be a space.
+    gold_sha: b11bcb3675871ebffbac2088f85650718f4cf481
+    pr_url: https://github.com/eslint/eslint/pull/21495
+    test_paths: [tests/lib/rules/no-unneeded-ternary.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/rules/no-unneeded-ternary.js
+
+  - name: Report functions without an inferred name in func-names
+    difficulty: medium
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: original-issue
+    prompt_style: reproduction-report
+    spec_level: symptom-led
+    test_visibility: hidden
+    capability_tags: [static-analysis, ecmascript-semantics, edge-cases]
+    instruction: |
+      With `func-names: ["error", "as-needed"]` these three are not reported, although
+      the `name` of each function is `""` at runtime:
+
+      ```js
+      const obj = { __proto__: function() {} };
+      let fn;
+      (fn) = function() {};
+      fn += function() {};
+      ```
+
+      `as-needed` should only accept an anonymous function where JavaScript really
+      gives it a name. Please check the similar forms too, such as destructuring
+      defaults and the logical assignment operators.
+    gold_sha: ec52157ec22ab9a4d3ccf446b58274b04923242f
+    pr_url: https://github.com/eslint/eslint/pull/21521
+    test_paths: [tests/lib/rules/func-names.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/rules/func-names.js
+
+  - name: Offer suggestions in no-eq-null
+    difficulty: complex
+    task_type: feature
+    failure_modes: []
+    prompt_source: original-issue
+    prompt_style: acceptance-spec
+    spec_level: full-spec
+    test_visibility: hidden
+    capability_tags: [static-analysis, code-generation, operator-precedence, scope-analysis]
+    instruction: |
+      `no-eq-null` only complains. I'd like editor suggestions for each report, in this
+      order:
+
+      1. `replaceOperator`, "Use '{{expectedOperator}}' to compare with null only.":
+         change `==` to `===` or `!=` to `!==` and nothing else.
+      2. `addUndefinedComparison`, "Use '{{expectedOperator}}' to compare with both
+         null and undefined.": keep today's meaning, so `x == null` becomes
+         `x === null || x === undefined` and `null != x` becomes
+         `null !== x && undefined !== x`.
+
+      The second one repeats the operand, so only offer it when evaluating the operand
+      twice is harmless: identifiers, `this`, `super`, `import.meta` and property
+      access on those, including `?.`, private names, and computed keys that are
+      literals or again such an operand. No calls anywhere. Also don't offer it where
+      `undefined` is not the global one. In the repeated part, leave out parentheses
+      around the operand.
+
+      The result has to mean the same in its surroundings: add parentheses around it
+      when they are missing and it ends up next to another binary operator or a
+      different logical operator, so also for `&&` inside `||`. Next to the same
+      logical operator leave them out. Add a leading `;` if the parenthesis would
+      otherwise continue the previous line.
+      Comments inside the comparison stay.
+
+      The report message itself should name the right operator too:
+      "Use '{{expectedOperator}}' to compare with null." (`unexpected`).
+    gold_sha: a6b2c6d5c16fe30075f40838e0ef0f9cb34d9f38
+    pr_url: https://github.com/eslint/eslint/pull/21512
+    test_paths: [tests/lib/rules/no-eq-null.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/rules/no-eq-null.js
+
+  - name: Show config errors for circular values
+    difficulty: medium
+    task_type: bug-fix
+    failure_modes: [crash]
+    prompt_source: original-issue
+    prompt_style: failure-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [error-handling, serialization, cross-file]
+    instruction: |
+      After upgrading our framework, ESLint dies with
+
+      ```
+      TypeError: Converting circular structure to JSON
+      ```
+
+      instead of telling me what is wrong in my config. It happens while ESLint builds
+      the error message, because the bad value (a plugin object or rule options)
+      contains a reference to itself.
+
+      Print `"[Circular]"` in place of the reference and show the real error. This
+      should work for the rule option validation errors and for the messages that print
+      a config value (invalid rule options, invalid severity, plugins given as an
+      array). An object that is merely used twice is not circular and should be printed
+      in full both times. Values without cycles should look exactly like before.
+    gold_sha: b377b08f95646ac450551a5b73486ab95b9b09cf
+    pr_url: https://github.com/eslint/eslint/pull/21569
+    test_paths: [tests/lib/config/config.js, tests/lib/config/flat-config-array.js, tests/lib/shared/serialization.js, tests/messages/messages.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/config/config.js tests/lib/config/flat-config-array.js tests/messages/messages.js
+
+  - name: Offer the undefined suggestion in eqeqeq too
+    difficulty: medium
+    task_type: feature
+    failure_modes: []
+    prompt_source: pr-derived
+    prompt_style: follow-up
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [static-analysis, refactoring, code-generation]
+    instruction: |
+      The second suggestion you added to `no-eq-null` would be just as useful in
+      `eqeqeq`. When it reports `==` or `!=` against `null`, offer
+      `addUndefinedComparison` there as well, with the same message, after the existing
+      `replaceOperator` and under the same conditions. Share the code between the two
+      rules instead of copying it.
+    gold_sha: 14e35339d568f8ec86ca10f726fc1d8c1b9e5658
+    pr_url: https://github.com/eslint/eslint/pull/21577
+    test_paths: [tests/lib/rules/eqeqeq.js, tests/lib/rules/no-eq-null.js, tests/lib/rules/utils/fix-utils.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/rules/eqeqeq.js tests/lib/rules/no-eq-null.js
+
+  - name: Suggest removing new in no-new-native-nonconstructor
+    difficulty: complex
+    task_type: feature
+    failure_modes: []
+    prompt_source: original-issue
+    prompt_style: outcome-request
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [static-analysis, code-generation, syntax-edge-cases]
+    instruction: |
+      `no-new-native-nonconstructor` should offer a suggestion, `removeNew` with the
+      message "Remove `new`.", that turns `new Symbol("foo")` into `Symbol("foo")`.
+
+      The result has to be a working call: `new Symbol` without parentheses becomes
+      `Symbol()`, and the code must not run together with the line before it or end up
+      on a new line after `return`. Keep comments and the parentheses in
+      `new (Symbol)("foo")`. If there is a comment after `new` and the name is on a
+      later line, don't offer the suggestion.
+
+      The report itself stays on the name, as it is.
+    gold_sha: 7fff57a48b472ca12981997cd57bbb381feb970c
+    pr_url: https://github.com/eslint/eslint/pull/21576
+    test_paths: [tests/lib/rules/no-new-native-nonconstructor.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/rules/no-new-native-nonconstructor.js
+
+  - name: Recognise more type references in no-use-before-define
+    difficulty: medium
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: pr-derived
+    prompt_style: reproduction-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [static-analysis, typescript, scope-analysis]
+    instruction: |
+      `no-use-before-define` ignores type references by default in TypeScript, but it
+      still reports all three of these:
+
+      ```ts
+      class UserService implements IUserService {}
+      interface IUserService {}
+
+      interface AdminUser extends BaseUser {}
+      interface BaseUser {}
+
+      let status: Status.Active;
+      enum Status { Active, Inactive }
+      ```
+
+      They only use the name as a type, so they should be ignored too, including
+      longer names like `Ns.Sub.IUserService`. With `ignoreTypeReferences: false` they
+      are still reported. A class that names itself in a type inside its own body, like
+      `y!: typeof C.x` in `class C`, is fine with either setting. A value that is used too early must stay an error.
+    gold_sha: 0d401e51592f321cbab315a1ed1e9cfeddf17a1f
+    pr_url: https://github.com/eslint/eslint/pull/21536
+    test_paths: [tests/lib/rules/no-use-before-define.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/rules/no-use-before-define.js
+
+  - name: Add the missing semicolon in logical-assignment-operators
+    difficulty: simple
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: pr-derived
+    prompt_style: reproduction-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [static-analysis, autofix, syntax-edge-cases]
+    instruction: |
+      The `logical-assignment-operators` fix changes what this code does:
+
+      ```js
+      fn()
+      a || (a = 0) || b
+      ```
+
+      It becomes `fn()` followed by `(a ||= 0) || b` on the next line, which calls the
+      result of `fn()`. It should be `;(a ||= 0) || b`. Add the semicolon only when it
+      is needed.
+    gold_sha: c4c286beb47941702f2f424aff7c54dd59e241e1
+    pr_url: https://github.com/eslint/eslint/pull/21604
+    test_paths: [tests/lib/rules/logical-assignment-operators.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/rules/logical-assignment-operators.js
+
+  - name: Stop unsafe typeof fixes in eqeqeq
+    difficulty: simple
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: original-issue
+    prompt_style: reproduction-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [static-analysis, autofix, ecmascript-semantics]
+    instruction: |
+      `eqeqeq` autofixes every comparison that has a `typeof` on one side. That isn't
+      safe if the other side is an object:
+
+      ```js
+      const b = { toString: () => "number" };
+      typeof a == b;   // true, but false after --fix
+      ```
+
+      Only fix it automatically when the other side is certain to be a string, meaning
+      a string literal, a template literal without expressions or another `typeof`.
+      Otherwise report it and offer the normal suggestion.
+    gold_sha: 5e60b7028196e39a290ba84f189244b4670e71aa
+    pr_url: https://github.com/eslint/eslint/pull/21616
+    test_paths: [tests/lib/rules/eqeqeq.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/rules/eqeqeq.js
+
+  - name: Match node type selectors case-insensitively
+    difficulty: complex
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: original-issue
+    prompt_style: reproduction-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [selectors, traversal, performance-sensitive]
+    instruction: |
+      Node types in selectors are supposed to be case-insensitive, but that only works
+      sometimes. With `no-restricted-syntax`, `ifstatement > .test` matches and plain
+      `ifstatement` silently doesn't.
+
+      Make them work everywhere: on their own, with `:exit`, and combined with
+      `:function`, also for languages that use another `nodeTypeKey`. Two things to
+      watch: a node whose type isn't a string must not crash the traversal, and class
+      names like `:FUNCTION` are still passed to the language as written. This is the
+      hottest loop in ESLint, so don't add work for every selector on every node.
+    gold_sha: 1a62ad452b1d7e5aa7bd523ea5c8f438d8a3f3e0
+    pr_url: https://github.com/eslint/eslint/pull/21603
+    test_paths: [tests/lib/linter/esquery.js, tests/lib/linter/source-code-traverser.js, tests/lib/rules/no-restricted-syntax.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/linter/source-code-traverser.js tests/lib/rules/no-restricted-syntax.js
+
+  - name: "Don't autofix rules that are suppressed for a file"
+    difficulty: expert
+    task_type: feature
+    failure_modes: []
+    prompt_source: original-issue
+    prompt_style: outcome-request
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [cross-file, cli, concurrency, state-consistency]
+    instruction: |
+      We put thousands of old violations into `eslint-suppressions.json`, and now
+      `eslint --fix` rewrites all of those files anyway. If a rule is suppressed for a
+      file, `--fix` and `--fix-dry-run` should leave its problems in that file alone.
+      Other rules in the file, and the same rule in other files, are fixed as usual.
+
+      An entry for the file and rule is enough, the count doesn't matter: if the file
+      has more violations than recorded, all are reported and none are fixed. Running
+      `--fix` together with `--suppress-all` must not lose existing suppressions.
+
+      The Node.js API should do the same when `fix` and `applySuppressions` are both
+      on, for `lintFiles()` and for `lintText()` with a `filePath`, and together with
+      `fixTypes` or a `fix` function. It has to work with `--concurrency` as well.
+      Without `applySuppressions` the API keeps fixing everything.
+    gold_sha: 290ed4d276af2c263fb5dc3402bc7b6ec2749497
+    pr_url: https://github.com/eslint/eslint/pull/21358
+    test_paths: [tests/fixtures/suppressions-autofix/eslint-suppressions.json, tests/fixtures/suppressions-autofix/nested/count-exceeded.js, tests/fixtures/suppressions-autofix/suppressed.js, tests/fixtures/suppressions-autofix/unsuppressed.js, tests/bin/eslint.js, tests/lib/cli.js, tests/lib/eslint/eslint.js, tests/lib/services/suppressions-service.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/eslint/eslint.js tests/lib/cli.js tests/bin/eslint.js -g "should (not apply|apply) fixes for (rules that are suppressed|suppressed rules)|should keep filtering fixes by 'fixTypes'|should skip fixes for suppressed rules|doesn't fix violations of rules that are suppressed|keeps the suppressions of rules whose fixes"
+
+  - name: Tell return from super() in constructor-super
+    difficulty: complex
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: original-issue
+    prompt_style: reproduction-report
+    spec_level: symptom-led
+    test_visibility: hidden
+    capability_tags: [static-analysis, control-flow, ecmascript-semantics]
+    instruction: |
+      `constructor-super` says "Unexpected duplicate 'super()'" for both of these, but
+      `super()` runs only once in each:
+
+      ```js
+      class Tracked extends Base {
+          constructor(handler) { return new Proxy(super(), handler); }
+      }
+      class Deferred extends Base {
+          constructor() { try { return {}; } finally { super(); } }
+      }
+      ```
+
+      Returning a value isn't a `super()` call. It should still count as a valid way
+      out of the constructor when `super()` isn't called, and code that really can call
+      `super()` twice must still be reported. Missing calls are reported as they are
+      today, with the same messages.
+    gold_sha: 2fbb04e9ba3566eb7160cd16c24c7805c0c07e5a
+    pr_url: https://github.com/eslint/eslint/pull/21644
+    test_paths: [tests/lib/rules/constructor-super.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/rules/constructor-super.js
+
+  - name: Cover implicit awaits in require-atomic-updates
+    difficulty: expert
+    task_type: feature
+    failure_modes: []
+    prompt_source: original-issue
+    prompt_style: reproduction-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [control-flow, concurrency, ecmascript-semantics, static-analysis]
+    instruction: |
+      `require-atomic-updates` misses races where the `await` isn't written out:
+
+      ```js
+      let totalBytes = 0;
+
+      async function recordStream(stream) {
+          const start = totalBytes;
+          for await (const chunk of stream) {
+              processChunk(chunk);
+          }
+          totalBytes = start + 1;
+      }
+
+      async function recordWithLock() {
+          let next;
+          {
+              await using lock = acquireAsyncLock();
+              next = totalBytes + 1;
+          }
+          totalBytes = next;
+      }
+      ```
+
+      Both assignments should be reported. `for await` pauses each time it asks for the
+      next item, and when it closes the iterator because the loop is left early.
+      `await using` pauses at the end of its scope, when the resource is disposed.
+
+      Please get the timing right for every way out of the loop or scope: running to
+      the end, `break`, `continue` (also with labels), `return` and exceptions, with
+      `try`/`catch`/`finally` around or inside. A written `await` in a loop body has to
+      count for the code after the loop as well. A value that is read again after the
+      pause is fine, a plain `for...of` or `using` doesn't pause, and the options keep
+      their meaning.
+    gold_sha: 0431a368d2d835e7df746082d9784d13aad781ae
+    pr_url: https://github.com/eslint/eslint/pull/21602
+    test_paths: [tests/lib/rules/require-atomic-updates.js]
+    test_command: |
+      set -euo pipefail
+      harness_paths=(package.json)
+      # Reset the Mocha package config to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      git -c safe.directory='*' clean -fq -- .mocharc.js .mocharc.cjs .mocharc.json .mocharc.yaml .mocharc.yml
+      npx mocha tests/lib/rules/require-atomic-updates.js

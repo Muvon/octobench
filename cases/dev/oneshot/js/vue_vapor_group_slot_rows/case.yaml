@@ -1,0 +1,71 @@
+id: js_vue_vapor_group_slot_rows
+name: Animate the rows a VDOM parent passes to a Vapor TransitionGroup
+category: dev
+difficulty: expert
+timeout_minutes: 90
+meta:
+  repo: https://github.com/vuejs/core
+  pr_url: https://github.com/vuejs/core/pull/16834
+  pr: 16834
+  task_type: bug-fix
+  failure_modes: [wrong-result]
+  prompt_source: pr-derived
+  prompt_style: symptom-report
+  spec_level: behavioral
+  test_visibility: hidden
+  capability_tags: [cross-file, lifecycle, state-management, compatibility]
+  target_branch: minor
+  merged_at: 2026-12-25
+  provenance_note: >-
+    Written by community contributor Valentin Youshkevich and merged by Vue
+    maintainer edison1105. The pull request records no formal review. No
+    AI-authorship marker in the commit, trailers or description.
+  base_sha: 93954e30bf3723bb52d5f9a12a1ea3753fc85064
+  gold_sha: 0b2d4b8edae1bb454770545089a7050633737efb
+  verified: true # fail-to-pass proven 3x 2026-12-27 (scripts/verify_case.sh, VERIFY_REPEAT=3)
+  test_paths:
+    - packages/runtime-vapor/__tests__/components/TransitionGroup.spec.ts
+    - packages/runtime-vapor/__tests__/hydration/interopTransition.spec.ts
+    - packages/runtime-vapor/__tests__/vdomInteropTransition.spec.ts
+system_prompt: |
+  You are an autonomous software engineer working in an existing repository at the current directory.
+  Resolve the requested task completely, as the project's maintainers would. When done, stop.
+instruction: |
+  We have a small list wrapper, like the ones in Element Plus and notiwind:
+
+  ```vue
+  <!-- AnimatedList.vue, a Vapor component -->
+  <template>
+    <TransitionGroup tag="ul" name="list" @enter="onEnter" @leave="onLeave">
+      <slot />
+    </TransitionGroup>
+  </template>
+  ```
+
+  ```vue
+  <!-- App.vue, a normal VDOM component -->
+  <AnimatedList>
+    <li v-for="item in items" :key="item">{{ item }}</li>
+  </AnimatedList>
+  ```
+
+  Since the wrapper is a Vapor component, the list doesn't animate anymore. Rows
+  just pop in and out, nothing moves and none of the hooks are called. If I compile
+  the wrapper for VDOM again, everything works.
+
+  Please make this behave exactly like the VDOM version: the same DOM at every step
+  and the same hooks in the same order. The rows can be plain elements, VDOM
+  components or Vapor components. Our wrappers also put other items next to the
+  slot, give it fallback content, show it with `v-if`, repeat it in a `v-for`,
+  switch its name, or change the handlers and the `tag` later.
+
+  It has to work after SSR hydration as well. There we also get a warning that the
+  rows must be keyed, although they are.
+
+  Our lists are long, so please don't measure more than necessary: when the list
+  changes, the group measures each of its rows once before the change, in the order
+  they have on the page. A row that only updates itself shouldn't cause any
+  measuring.
+
+  The existing test "preserves vdom slot children" expects a removed row to be gone
+  right away. It'll need `:css="false"` once rows animate, that's fine.

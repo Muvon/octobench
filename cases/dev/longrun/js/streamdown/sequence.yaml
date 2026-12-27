@@ -1,0 +1,596 @@
+id: longrun_js_streamdown
+name: Streamdown streaming Markdown renderer (15-turn sequence)
+language: typescript
+system_prompt: |
+  You are an autonomous software engineer working in an existing repository at the current directory.
+  Resolve the requested task completely, as the project's maintainers would. When done, stop.
+meta:
+  repo: https://github.com/vercel/streamdown
+  target_branch: main
+  base_sha: 49c4b53021145adc8214563d150f11e93944d420
+  verified: true # all turns fail-to-pass proven 3x 2026-12-27 (scripts/verify_longrun.sh, VERIFY_REPEAT=3)
+  prs: [758, 814, 812, 820, 826, 823, 829, 832, 831, 834, 824, 830, 749, 852, 851]
+  continuity_theme: Correct output while Markdown is still streaming, across the component, its parser helper and its plugins
+  provenance_note: >-
+    Fifteen chronological changes merged to main between 2026-12-07 and
+    2026-12-22, each by a human author and merged by a maintainer. Pull requests
+    that state AI assistance in their description, comments or commits (633, 805,
+    836, 846, 853, 856) and changes whose tests measure time were left out.
+turns:
+  - name: Apply Streamdown prop changes when the Markdown stays the same
+    difficulty: complex
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: original-issue
+    prompt_style: symptom-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [react, memoization, structural-equality, state-consistency]
+    instruction: |
+      We switch the theme and a few settings while a chat message is already on
+      screen, and `Streamdown` just ignores it. If the parent rerenders with the
+      same Markdown and only one of these props is different, the old value stays:
+      `mermaid`, `controls`, `portal`, `remarkPlugins`, `rehypePlugins`,
+      `allowedTags`, `caret`, `icons`, `parseIncompleteMarkdown`, `remend`,
+      `BlockComponent`, `parseMarkdownIntoBlocksFn`. It happens in streaming
+      mode, and in static mode for the props that matter there.
+
+      Please make all of them apply on the next render. Don't just drop the
+      memoization though: our parent rerenders on every token and passes most of
+      these as inline object and array literals, so literals that are equal by
+      content must still not cause a rerender. Functions, components and DOM nodes
+      can be compared by identity.
+
+      Two existing tests, for the caret and the portal, expect the stale behaviour.
+      Those expectations are wrong, update them.
+    gold_sha: 167e32f5a4fd9b23853b6834fb371e8d0e0aa826
+    pr_url: https://github.com/vercel/streamdown/pull/758
+    test_paths: [packages/streamdown/__tests__/caret.test.tsx, packages/streamdown/__tests__/portal.test.tsx, packages/streamdown/__tests__/props-rerender.test.tsx]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown/vitest.config.ts packages/streamdown/__tests__/setup.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      # The component imports the built remend and cjk packages.
+      pnpm --filter remend --filter @streamdown/cjk build >/dev/null
+      cd packages/streamdown
+      npx vitest run __tests__/caret.test.tsx __tests__/portal.test.tsx __tests__/props-rerender.test.tsx __tests__/memo-comparators.test.tsx
+
+  - name: Add a streamdown/core entry without rehype-raw
+    difficulty: complex
+    task_type: feature
+    failure_modes: []
+    prompt_source: pr-derived
+    prompt_style: implementation-request
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [typescript, module-boundaries, bundling, security-defaults]
+    unscored: true
+    unscored_reason: >-
+      No upstream test checks what the new entry imports, the behaviour the task is
+      about; an entry that still loads rehype-raw passes. Gold is applied to keep
+      the session continuous; the turn is not scored.
+    instruction: |
+      We never render raw HTML, but `rehype-raw` and with it `parse5` still end up
+      in our bundle, because the package imports them at the top level.
+
+      Add a second entry point, `streamdown/core`, with its source in
+      `packages/streamdown/core.tsx` next to `index.tsx`. It should offer the same
+      API as `streamdown`, but nothing it imports may pull in `rehype-raw`. Its
+      `defaultRehypePlugins` has no `raw` entry, and HTML in the Markdown is shown
+      as escaped text.
+
+      Somebody on core who does want HTML can bring their own copy: export
+      `registerRawHtmlPlugin(plugin)` from core. HTML stays escaped even if
+      `rehype-raw` is in `rehypePlugins`, until that plugin has been registered.
+
+      For `streamdown` nothing may change for users: raw HTML renders by default,
+      `allowedTags` keeps working with the default plugins, and its
+      `defaultRehypePlugins` is `raw` followed by the core defaults (the same plugin
+      objects). Each entry exports its own `Streamdown` with its own defaults. Keep
+      whatever you use internally to build the two components out of the public
+      exports, and add the new entry to the package exports and the build.
+    gold_sha: 9c2445dcbbdc610ec3c9e9548cb7948e9a910de7
+    pr_url: https://github.com/vercel/streamdown/pull/814
+    test_paths: [packages/streamdown/__tests__/core-entry.test.tsx, packages/streamdown/__tests__/index-entry.test.tsx]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown/vitest.config.ts packages/streamdown/__tests__/setup.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      # The component imports the built remend and cjk packages.
+      pnpm --filter remend --filter @streamdown/cjk build >/dev/null
+      cd packages/streamdown
+      # Not run: a timing-heavy random test, and old test files whose expectations earlier turns replace.
+      npx vitest run --exclude '**/stream-repair.test.ts' --exclude '**/caret.test.tsx' --exclude '**/portal.test.tsx' \
+        --exclude '**/preprocess-custom-tags.test.ts' --exclude '**/detect-direction.test.ts' --exclude '**/mermaid-component.test.tsx'
+
+  - name: Let the CJK plugin turn off single-tilde strikethrough
+    difficulty: medium
+    task_type: feature
+    failure_modes: []
+    prompt_source: pr-derived
+    prompt_style: outcome-request
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [markdown, plugin-configuration, boundary-analysis]
+    instruction: |
+      Ranges like `25~30, 31~35` turn into strikethrough in our Korean chat as soon
+      as the CJK plugin is on. Setting `singleTilde: false` on `remark-gfm` doesn't
+      help, because the CJK strikethrough parser still accepts single tildes, and
+      turning it off only there leaves GFM parsing them.
+
+      I'd like `createCjkPlugin({ singleTilde: false })` to be enough. `~text~` stays
+      literal and `~~text~~` is still struck through, for the CJK parser and for any
+      `remarkGfm` the app registers directly in `remarkPlugins`, however it is
+      written there. The plugin's choice wins over a `singleTilde` set on that
+      `remarkGfm`; its other options and extra arguments stay as they are, and we
+      pass frozen arrays, so don't modify them. If GFM is missing or switched off
+      with `false`, don't bring it back. GFM inside a preset is not touched.
+      Without the option, or with `undefined`, everything works as today.
+    gold_sha: 16f379e2483f61a1c064fff16a3cfe92be6a405f
+    pr_url: https://github.com/vercel/streamdown/pull/812
+    test_paths: [packages/streamdown-cjk/__tests__/index.test.ts, packages/streamdown/__tests__/cjk-friendly.test.tsx]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown-cjk/vitest.config.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      cd packages/streamdown-cjk
+      npx vitest run __tests__/index.test.ts
+      cd ../..
+      pnpm --filter remend --filter @streamdown/cjk build >/dev/null
+      git checkout -q HEAD -- packages/streamdown/vitest.config.ts packages/streamdown/__tests__/setup.ts
+      cd packages/streamdown
+      npx vitest run __tests__/cjk-friendly.test.tsx
+
+  - name: Apply react-markdown option changes when the Markdown stays the same
+    difficulty: medium
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: original-issue
+    prompt_style: follow-up
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [react, memoization, state-consistency]
+    instruction: |
+      The prop fix from earlier missed the options we take over from react-markdown
+      and only pass on. When nothing but `urlTransform`, `allowElement`,
+      `allowedElements`, `disallowedElements`, `unwrapDisallowed` or
+      `remarkRehypeOptions` changes, the old output stays on screen, in static mode
+      and in streaming mode.
+
+      Same rules as before: the change has to show up, and equal inline literals must
+      not trigger a rerender.
+    gold_sha: 6058d2a20d5d2297a388a01a176c07e7f5bc43e2
+    pr_url: https://github.com/vercel/streamdown/pull/820
+    test_paths: [packages/streamdown/__tests__/props-rerender.test.tsx]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown/vitest.config.ts packages/streamdown/__tests__/setup.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      # The component imports the built remend and cjk packages.
+      pnpm --filter remend --filter @streamdown/cjk build >/dev/null
+      cd packages/streamdown
+      npx vitest run __tests__/props-rerender.test.tsx -t "react-markdown option changes"
+
+  - name: Stop Mermaid security settings leaking between views
+    difficulty: expert
+    task_type: bug-fix
+    failure_modes: [security, race]
+    prompt_source: pr-derived
+    prompt_style: symptom-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [security, async, concurrency, error-recovery]
+    instruction: |
+      Security problem in `@streamdown/mermaid`. One page shows a trusted diagram
+      with `securityLevel: "loose"` and, elsewhere, untrusted diagrams with the
+      default settings. After the trusted one has rendered, the untrusted ones render
+      with the loose policy too, and a `javascript:` link survives in their SVG.
+
+      Mermaid itself is one shared instance for the whole page, so every
+      `getMermaid()` result has to carry its own settings: the plugin's defaults
+      with what was passed to `getMermaid()` on top. If that view later calls
+      `initialize()`, what it passes there replaces what `getMermaid()` got. A view
+      that sets nothing always gets our strict defaults, no matter what rendered
+      before it. Calling `initialize()` on a view must keep
+      working for that view, but may not touch any other view or a render that is
+      already running.
+
+      Rendering is async, so make sure two renders can't overlap, also when they come
+      from different plugin instances. A render uses the settings its view had when
+      `render()` was called, not when its turn comes. If initializing or rendering
+      fails, that call rejects and the ones waiting behind it still run.
+    gold_sha: 4a65c983a72423bfb82b2d811f4b4103890db550
+    pr_url: https://github.com/vercel/streamdown/pull/826
+    test_paths: [packages/streamdown-mermaid/__tests__/index.test.ts, packages/streamdown-mermaid/__tests__/security.test.ts]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown-mermaid/vitest.config.ts packages/streamdown-mermaid/__tests__/setup.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      cd packages/streamdown-mermaid
+      npx vitest run __tests__/index.test.ts __tests__/security.test.ts
+
+  - name: Ignore emphasis characters inside link URLs with nested parentheses
+    difficulty: complex
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: original-issue
+    prompt_style: reproduction-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [parser, commonmark, boundary-analysis]
+    instruction: |
+      `remend` adds a stray `_`, `*` or `~~` to finished text when a link URL
+      contains parentheses:
+
+      ```
+      The [episodes](https://en.wikipedia.org/wiki/List_of_The_Office_(American_TV_series)_episodes) page.
+      ```
+
+      comes back with an extra `_` at the end, and
+      `**See [x](https://e.org/A_(b~~c))` becomes
+      `**See [x](https://e.org/A_(b~~c))~~**` instead of just getting its `**`.
+
+      A complete link should come back unchanged, whatever its URL contains. Emphasis
+      that is opened outside the link still has to be closed, including right after a
+      link like this. `isWithinLinkOrImageUrl` has the same problem: it should report
+      the whole URL up to the parenthesis that really closes the link, and nothing
+      after it.
+    gold_sha: 034e9655c03191df13c596187dcced25cc7a094e
+    pr_url: https://github.com/vercel/streamdown/pull/823
+    test_paths: [packages/remend/__tests__/link-destination-parens.test.ts, packages/remend/__tests__/link-performance.test.ts]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/remend/vitest.config.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      cd packages/remend
+      # Tests that compare run times are left out: they depend on the load of the machine.
+      npx vitest run --exclude '**/link-performance.test.ts' --exclude '**/streaming-properties.test.ts' \
+        -t '^(?!.*(stays linear|stays fast|heals in linear time))'
+
+  - name: Animate emoji and combining marks as one character
+    difficulty: complex
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: pr-derived
+    prompt_style: symptom-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [unicode, streaming, state-consistency]
+    instruction: |
+      With `animated={{ sep: "char" }}` an emoji like 👩🏽‍💻 is split into its code
+      points and fades in as four separate pieces. Flags and letters with a combining
+      accent break the same way.
+
+      What the reader sees as one character should be one animated span and take one
+      step of the stagger. Trailing spaces stay attached to the character before
+      them, as now. While streaming, a character that has already finished its fade
+      must not fade again because a later chunk extends it (👩 first, the rest of
+      👩🏽‍💻 later). The plugin's character counts keep using string length.
+
+      The default word mode has a smaller version of this: Japanese and Chinese
+      characters are animated one by one, and a combining mark (dakuten, variation
+      selector) gets torn off its character there.
+    gold_sha: f9b0e57caf11a6c36b9ae4bb8845a1e5ff02a1e5
+    pr_url: https://github.com/vercel/streamdown/pull/829
+    test_paths: [packages/streamdown/__tests__/animate.test.ts]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown/vitest.config.ts packages/streamdown/__tests__/setup.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      # The component imports the built remend and cjk packages.
+      pnpm --filter remend --filter @streamdown/cjk build >/dev/null
+      cd packages/streamdown
+      npx vitest run __tests__/animate.test.ts __tests__/animation-lifetime.test.tsx __tests__/animation-layout-whitespace.test.tsx
+
+  - name: Tell custom code themes apart
+    difficulty: complex
+    task_type: bug-fix
+    failure_modes: [wrong-result, rejected-valid-input]
+    prompt_source: pr-derived
+    prompt_style: reproduction-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [caching, object-identity, streaming]
+    instruction: |
+      Two bugs with custom theme objects in `@streamdown/code`:
+
+      - We have two themes that are both named `paper`, one with green strings and
+        one with purple strings. After switching from one to the other the strings
+        keep the old colour, even on lines that arrive after the switch. The same
+        happens when the light and the dark theme of a pair share a name.
+      - A theme object without a `name` never highlights. The console says
+        "Theme `custom` not found" and the callback is never called.
+
+      Two different theme objects are two different themes, whatever their names are,
+      both for finished code and for a block that is still streaming. Switching back
+      to a theme should still return the cached result, and the theme objects we pass
+      in must not be modified.
+    gold_sha: 2974a7f7849608f3d67f462867ad9397f4d99f26
+    pr_url: https://github.com/vercel/streamdown/pull/832
+    test_paths: [packages/streamdown-code/__tests__/index.test.ts]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown-code/vitest.config.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      cd packages/streamdown-code
+      npx vitest run __tests__/index.test.ts
+
+  - name: Show streamed code while the highlighter is loading
+    difficulty: expert
+    task_type: bug-fix
+    failure_modes: [wrong-result, race]
+    prompt_source: original-issue
+    prompt_style: symptom-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [react, async, streaming, state-consistency]
+    instruction: |
+      Code blocks don't stream. While the grammar for a language is still
+      downloading, the block shows the first chunk it got (say `//`) and nothing
+      else, then the whole code appears at once.
+
+      The block should always show all the code that has arrived. Until the first
+      highlight is there, show it plain. After that keep the coloured elements that
+      are already on the page and append the new code plain until its colours arrive.
+      If the code is replaced instead of extended, show the new code right in that
+      update, even if its highlight is still pending.
+
+      Please watch for flicker: when the highlighter is warm and answers within a
+      microtask, the plain new text must not be put in the DOM in between. Without a
+      code plugin the block has to show the current code in the same commit, never one update late. And a late
+      highlight for older code must not overwrite newer code.
+    gold_sha: 537b58381ca1234047d9a96444118f18fb594d2e
+    pr_url: https://github.com/vercel/streamdown/pull/831
+    test_paths: [packages/streamdown/__tests__/code-block-stale-highlight.test.tsx]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown/vitest.config.ts packages/streamdown/__tests__/setup.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      # The component imports the built remend and cjk packages.
+      pnpm --filter remend --filter @streamdown/cjk build >/dev/null
+      cd packages/streamdown
+      # Not run: a timing-heavy random test, and old test files whose expectations earlier turns replace.
+      npx vitest run --exclude '**/stream-repair.test.ts' --exclude '**/caret.test.tsx' --exclude '**/portal.test.tsx' \
+        --exclude '**/preprocess-custom-tags.test.ts' --exclude '**/detect-direction.test.ts' --exclude '**/mermaid-component.test.tsx'
+
+  - name: Keep blocks in place when a late footnote or link definition arrives
+    difficulty: expert
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: original-issue
+    prompt_style: issue-form
+    spec_level: symptom-led
+    test_visibility: hidden
+    capability_tags: [react, reconciliation, streaming, architecture]
+    instruction: |
+      When a footnote or a link definition arrives at the end of a stream, everything
+      above it is mounted again. A reader who had scrolled inside a code box or a
+      table loses that position, and with tall code blocks the whole page jumps.
+
+      To reproduce, render a message with some text, a code block and a table, then
+      append
+
+      ```
+      Sources follow.[^1]
+
+      [^1]: Policy manual.
+      ```
+
+      The code block and the table are new DOM nodes afterwards. The same happens with
+      `[doc]: https://example.com/docs`.
+
+      Expected: the elements that were already there stay the same DOM nodes and keep
+      their scroll position, while footnote numbers and reference links still resolve
+      across the whole message. Custom `BlockComponent`s must keep working, including
+      one that changes the `content` it is given. Finished content still shouldn't be
+      processed again when only something like `className` changes.
+    gold_sha: fe6449c4592fb4aef4fdcf5d52efd56f41bbdfbb
+    pr_url: https://github.com/vercel/streamdown/pull/834
+    test_paths: [packages/streamdown/__tests__/late-references.test.tsx]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown/vitest.config.ts packages/streamdown/__tests__/setup.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      # The component imports the built remend and cjk packages.
+      pnpm --filter remend --filter @streamdown/cjk build >/dev/null
+      cd packages/streamdown
+      # Not run: a timing-heavy random test, and old test files whose expectations earlier turns replace.
+      npx vitest run --exclude '**/stream-repair.test.ts' --exclude '**/caret.test.tsx' --exclude '**/portal.test.tsx' \
+        --exclude '**/preprocess-custom-tags.test.ts' --exclude '**/detect-direction.test.ts' --exclude '**/mermaid-component.test.tsx' --exclude '**/code-block-stale-highlight.test.tsx'
+
+  - name: Keep plugin presets from sharing a processor
+    difficulty: medium
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: pr-derived
+    prompt_style: reproduction-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [caching, plugin-configuration]
+    instruction: |
+      If two `Streamdown` components on a page use different unified presets
+      (`{ plugins: [...] }` in `remarkPlugins` or `rehypePlugins`), both render with
+      the plugins of whichever came first. Changing the options of a plugin inside a
+      preset, or the preset's `settings`, has no effect either. Presets can be nested.
+
+      Each should get its own behaviour. An equivalent preset that is just a new
+      wrapper object around the same plugins should keep reusing the processor,
+      because we create them inline.
+    gold_sha: bd44aba91f10f32035e7e16ab9a86e8f298f634a
+    pr_url: https://github.com/vercel/streamdown/pull/824
+    test_paths: [packages/streamdown/__tests__/plugin-presets.test.tsx]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown/vitest.config.ts packages/streamdown/__tests__/setup.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      # The component imports the built remend and cjk packages.
+      pnpm --filter remend --filter @streamdown/cjk build >/dev/null
+      cd packages/streamdown
+      npx vitest run __tests__/plugin-presets.test.tsx __tests__/props-rerender.test.tsx
+
+  - name: Leave the scroll position alone when a stream ends
+    difficulty: medium
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: pr-derived
+    prompt_style: casual-chat
+    spec_level: symptom-led
+    test_visibility: hidden
+    capability_tags: [react, effects-lifecycle, event-ordering]
+    instruction: |
+      If I scroll up in a code block right before the answer finishes, it yanks me
+      back to the bottom on the last update. Tables do it too. Once I've scrolled up
+      it should leave me there, and only start following again when a new stream
+      starts. If I'm still at the bottom, the last update should follow as it does now.
+
+      Also, in React Strict Mode the code block stops following after the first
+      render. Can you fix that as well?
+    gold_sha: 6bd65dd9b3ca8db3149da0fe64fa8f82d6cbf323
+    pr_url: https://github.com/vercel/streamdown/pull/830
+    test_paths: [packages/streamdown/__tests__/table-scroll.test.tsx]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown/vitest.config.ts packages/streamdown/__tests__/setup.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      # The component imports the built remend and cjk packages.
+      pnpm --filter remend --filter @streamdown/cjk build >/dev/null
+      cd packages/streamdown
+      npx vitest run __tests__/table-scroll.test.tsx
+
+  - name: Stop quoted lines flashing as headings
+    difficulty: expert
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: pr-derived
+    prompt_style: reproduction-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [parser, commonmark, edge-cases]
+    instruction: |
+      When a list starts inside a block quote, the quoted line before it flashes as a
+      big heading until the next characters arrive:
+
+      ```md
+      > Steps:
+      > -
+      ```
+
+      `remend` already prevents this outside of quotes by adding a zero-width space
+      after the lone `-` or `=`. Do the same inside block quotes, nested ones too.
+
+      Go by what CommonMark does with the text: add the zero-width space when the last
+      line would otherwise turn the text above it into a heading, and return the text
+      unchanged when it wouldn't. That goes for text outside quotes too: `=` under the
+      list item `- item` isn't a heading. Remember that a quoted paragraph can continue on a
+      line without the `>`, that a quote ends at a blank line or when another block
+      starts, that the last line may be at a different quote depth or start a list
+      item, and that inside a code fence, closed or not, it is just code.
+    gold_sha: 63d4fbdca7a2d4398ccb91b0a1392ef8ebd279d8
+    pr_url: https://github.com/vercel/streamdown/pull/749
+    test_paths: [packages/remend/__tests__/setext-heading.test.ts]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/remend/vitest.config.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      cd packages/remend
+      # Tests that compare run times are left out: they depend on the load of the machine.
+      npx vitest run --exclude '**/link-performance.test.ts' --exclude '**/streaming-properties.test.ts' \
+        -t '^(?!.*(stays linear|stays fast|heals in linear time))'
+
+  - name: Retry a highlighter that failed to load
+    difficulty: simple
+    task_type: bug-fix
+    failure_modes: [resource-leak, wrong-result]
+    prompt_source: original-issue
+    prompt_style: symptom-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [caching, async, error-recovery]
+    instruction: |
+      If the grammar for a language fails to download once, for example because of a
+      short network error, every code block in that language stays uncoloured until
+      the page is reloaded. The next block should try the download again, as often as
+      needed until it works.
+
+      Blocks that ask at the same time should still share one download, and a failure
+      in one language must not throw away the others that are already loaded.
+    gold_sha: a025b57d2eac4417e5b60b1d8088d64a539db1ff
+    pr_url: https://github.com/vercel/streamdown/pull/852
+    test_paths: [packages/streamdown-code/__tests__/highlighter-cache.test.ts]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown-code/vitest.config.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      cd packages/streamdown-code
+      npx vitest run __tests__/highlighter-cache.test.ts __tests__/index.test.ts
+
+  - name: Recognise the real closing code fence
+    difficulty: complex
+    task_type: bug-fix
+    failure_modes: [wrong-result]
+    prompt_source: pr-derived
+    prompt_style: reproduction-report
+    spec_level: behavioral
+    test_visibility: hidden
+    capability_tags: [parser, commonmark, streaming]
+    instruction: |
+      `useIsCodeFenceIncomplete` flips to `false` too early. We stream a `md` code
+      block that has a `js` example in it:
+
+      ~~~
+      ```md
+      # Title
+      ```js
+      const a = 1;
+      ```
+      ~~~
+
+      After the ```js line the hook says the block is complete, and when the real
+      closing fence arrives it says it is incomplete again. The other way round, a
+      line like ```npm test``` in a sentence is inline code, but counts as an open
+      block.
+
+      `hasIncompleteCodeFence` should open and close fences by the CommonMark rules,
+      for backticks and tildes, and also for text with Windows (CRLF) or old Mac (CR)
+      line endings.
+    gold_sha: 718fc552cc86156a18c9c479fcacea4fd2ced8bf
+    pr_url: https://github.com/vercel/streamdown/pull/851
+    test_paths: [packages/streamdown/__tests__/incomplete-code-block.test.tsx]
+    test_command: |
+      set -euo pipefail
+      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+      harness_paths=(packages/streamdown/vitest.config.ts packages/streamdown/__tests__/setup.ts)
+      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
+      git checkout -q HEAD -- "${harness_paths[@]}"
+      # The component imports the built remend and cjk packages.
+      pnpm --filter remend --filter @streamdown/cjk build >/dev/null
+      cd packages/streamdown
+      npx vitest run __tests__/incomplete-code-block.test.tsx

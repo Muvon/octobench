@@ -86,8 +86,8 @@ Non-negotiable invariants:
 
 ## GOLD Benchmark
 
-GOLD is the frozen client-comparison suite (`configs/suites/gold.txt`: 13
-one-shots + 2 sequences). Read `docs/GOLD.md` (items, results, run notes) and
+GOLD is the frozen client-comparison suite (`configs/suites/gold.txt`: 15
+one-shots + 3 sequences). Read `docs/GOLD.md` (items, results, run notes) and
 `docs/gold/PROTOCOL.md` (admission, rounds, what must be reported) before running
 or publishing anything for it.
 
