@@ -1,6 +1,6 @@
 # GOLD rounds — octomind gpt-6.3-astra
 
-_Generated 2026-12-23 11:05Z by `scripts/gold_rounds_report.py`; do not hand-edit._
+_Generated 2026-12-27 10:39Z by `scripts/gold_rounds_report.py`; do not hand-edit._
 Rounds recorded: 5. The protocol aggregate is published in
 [BENCHMARK.md](../../../BENCHMARK.md) (GOLD section).
 
@@ -15,11 +15,11 @@ Missing evidence is UNKNOWN, never zero.
 
 | Round | One-shots passed | Sequence turns passed | Unscored turns | Fresh input | Cache read | Output | Reasoning | Total tokens | Cost | Agent time | Eff. score |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| r1 | 11/13 | 27/28 | 2 | 2.19M | 58.48M | 223.7K | 22.3K | 60.92M | $51.07 | 200.9m | 4.6 |
-| r2 | 11/13 | 28/28 | 2 | 2.29M | 62.32M | 228.6K | 25.7K | 64.86M | $53.66 | 231.7m | 4.7 |
-| r3 | 11/13 | 28/28 | 2 | 2.20M | 60.13M | 230.2K | 26.5K | 62.58M | $52.19 | 216.1m | 4.5 |
-| r4 | 11/13 | 27/28 | 2 | 2.22M | 59.92M | 222.1K | 27.3K | 62.39M | $52.01 | 205.3m | 4.8 |
-| r5 | 10/13 | 27/28 | 2 | 2.27M | 62.54M | 225.0K | 25.2K | 65.06M | $53.44 | 230.0m | 4.1 |
+| r1 | 11/13 | 28/28 | 2 | 2.18M | 59.36M | 224.7K | 22.3K | 61.80M | $51.40 | 201.0m | 4.0 |
+| r2 | 11/13 | 28/28 | 2 | 2.28M | 63.92M | 229.0K | 25.8K | 66.46M | $54.28 | 232.6m | 4.0 |
+| r3 | 11/13 | 28/28 | 2 | 2.18M | 60.98M | 228.2K | 26.8K | 63.41M | $52.33 | 216.6m | 4.3 |
+| r4 | 11/13 | 28/28 | 2 | 2.24M | 60.89M | 222.7K | 27.4K | 63.38M | $52.57 | 208.1m | 4.2 |
+| r5 | 10/13 | 28/28 | 2 | 2.28M | 61.90M | 225.9K | 25.2K | 64.43M | $53.32 | 230.1m | 4.1 |
 
 ## Across rounds
 
@@ -42,7 +42,7 @@ median over rounds of total tokens, cost and agent time, and the mean efficiency
 | [`rust_wasmtime_component_exceptions`](../../../cases/dev/oneshot/rust/wasmtime_component_exceptions/case.yaml) | 5/5 rounds | 1.98M | $1.70 | 6.7m | 0.0 |
 | [`rust_wasmtime_sync_lower_async_entry`](../../../cases/dev/oneshot/rust/wasmtime_sync_lower_async_entry/case.yaml) | 5/5 rounds | 1.77M | $1.63 | 6.2m | 0.0 |
 | [`longrun_cpp_duckdb_optimizer`](../../../cases/dev/longrun/cpp/duckdb/sequence.yaml) | 70/70 turns | 16.28M | $13.96 | 46.7m | 1.4 |
-| [`longrun_js_eslint_rules`](../../../cases/dev/longrun/js/eslint/sequence.yaml) | 67/70 turns | 5.56M | $4.55 | 14.7m | 11.8 |
+| [`longrun_js_eslint_rules`](../../../cases/dev/longrun/js/eslint/sequence.yaml) | 70/70 turns | 6.43M | $4.94 | 15.2m | 10.7 |
 
 ## Round r1 — per item
 
@@ -62,7 +62,7 @@ median over rounds of total tokens, cost and agent time, and the mean efficiency
 | [`rust_wasmtime_component_exceptions`](../../../cases/dev/oneshot/rust/wasmtime_component_exceptions/case.yaml) | PASS | 51.1K | 1.49M | 7.8K | 626 | 1.55M | $1.35 | 5.8m | 0.1 |
 | [`rust_wasmtime_sync_lower_async_entry`](../../../cases/dev/oneshot/rust/wasmtime_sync_lower_async_entry/case.yaml) | PASS | 74.4K | 1.57M | 8.6K | 561 | 1.66M | $1.60 | 5.7m | 0.0 |
 | [`longrun_cpp_duckdb_optimizer`](../../../cases/dev/longrun/cpp/duckdb/sequence.yaml) | 14/14 turns | 670.0K | 15.93M | 50.8K | 3.2K | 16.65M | $13.96 | 46.3m | 1.3 |
-| [`longrun_js_eslint_rules`](../../../cases/dev/longrun/js/eslint/sequence.yaml) | 13/14 turns | 186.8K | 5.35M | 22.1K | 961 | 5.56M | $4.61 | 14.6m | 12.0 |
+| [`longrun_js_eslint_rules`](../../../cases/dev/longrun/js/eslint/sequence.yaml) | 14/14 turns | 177.8K | 6.23M | 23.1K | 890 | 6.43M | $4.94 | 14.6m | 10.5 |
 
 ### Round r1 — `longrun_cpp_duckdb_optimizer` turns
 
@@ -88,21 +88,21 @@ median over rounds of total tokens, cost and agent time, and the mean efficiency
 
 | Turn | Status | Fresh input | Cache read | Output | Reasoning | Total tokens | Cost | Agent time | Eff. score |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | PASS | 17.6K | 102.4K | 1.4K | 0 | 121.3K | $0.24 | 0.9m | 15.2 |
-| 2 | PASS | 16.1K | 98.3K | 1.1K | 7 | 115.6K | $0.22 | 0.6m | 17.5 |
-| 3 | PASS | 22.0K | 123.3K | 894 | 0 | 146.1K | $0.26 | 0.6m | 13.9 |
-| 4 | PASS | 5.5K | 169.6K | 1.1K | 8 | 176.2K | $0.16 | 0.9m | 22.8 |
-| 5 | FAIL | 9.2K | 257.7K | 1.4K | 46 | 268.3K | $0.24 | 1.1m | 15.3 |
-| 6 | PASS | 11.0K | 328.5K | 1.6K | 9 | 341.1K | $0.29 | 1.1m | 11.9 |
+| 1 | PASS | 23.1K | 126.7K | 1.4K | 0 | 151.2K | $0.30 | 1.0m | 11.4 |
+| 2 | PASS | 19.3K | 114.1K | 965 | 18 | 134.3K | $0.24 | 0.6m | 15.5 |
+| 3 | PASS | 23.9K | 132.3K | 952 | 0 | 157.2K | $0.28 | 0.8m | 12.2 |
+| 4 | PASS | 5.8K | 179.5K | 1.1K | 0 | 186.5K | $0.16 | 0.8m | 22.1 |
+| 5 | PASS | 10.0K | 234.9K | 1.5K | 20 | 246.4K | $0.24 | 0.9m | 15.4 |
+| 6 | PASS | 10.8K | 297.4K | 1.5K | 0 | 309.7K | $0.27 | 1.1m | 13.0 |
 | 7 | unscored (gold applied) | — | — | — | — | — | — | — | — |
-| 8 | PASS | 16.3K | 358.3K | 1.7K | 120 | 376.4K | $0.35 | 1.1m | 8.6 |
-| 9 | PASS | 8.9K | 487.4K | 1.6K | 23 | 498.0K | $0.34 | 1.0m | 9.3 |
-| 10 | PASS | 5.3K | 478.2K | 1.1K | 0 | 484.5K | $0.28 | 0.8m | 12.4 |
-| 11 | PASS | 8.3K | 424.7K | 1.1K | 0 | 434.1K | $0.28 | 0.8m | 12.3 |
-| 12 | PASS | 18.5K | 1.27M | 3.9K | 487 | 1.30M | $0.84 | 2.2m | 0.8 |
-| 13 | PASS | 9.7K | 779.9K | 1.9K | 195 | 791.7K | $0.48 | 1.2m | 4.5 |
-| 14 | PASS | 27.4K | 311.3K | 2.3K | 51 | 341.0K | $0.44 | 1.4m | 5.6 |
-| 15 | PASS | 11.0K | 159.1K | 1.1K | 15 | 171.3K | $0.20 | 1.0m | 18.4 |
+| 8 | PASS | 17.7K | 549.5K | 2.1K | 141 | 569.4K | $0.45 | 1.3m | 5.2 |
+| 9 | PASS | 9.1K | 456.2K | 1.7K | 8 | 467.0K | $0.33 | 0.9m | 9.8 |
+| 10 | PASS | 5.4K | 435.4K | 1.1K | 0 | 441.9K | $0.27 | 0.8m | 13.4 |
+| 11 | PASS | 9.5K | 532.2K | 1.4K | 0 | 543.1K | $0.35 | 1.0m | 8.7 |
+| 12 | PASS | 17.6K | 1.07M | 3.7K | 315 | 1.09M | $0.74 | 2.1m | 1.3 |
+| 13 | PASS | 9.3K | 712.8K | 1.8K | 202 | 724.2K | $0.45 | 1.1m | 5.3 |
+| 14 | PASS | 12.5K | 789.1K | 2.7K | 176 | 804.5K | $0.54 | 1.6m | 3.4 |
+| 15 | PASS | 3.9K | 601.2K | 1.2K | 10 | 606.3K | $0.33 | 0.8m | 9.7 |
 
 ## Round r2 — per item
 
@@ -122,7 +122,7 @@ median over rounds of total tokens, cost and agent time, and the mean efficiency
 | [`rust_wasmtime_component_exceptions`](../../../cases/dev/oneshot/rust/wasmtime_component_exceptions/case.yaml) | PASS | 52.9K | 1.13M | 6.2K | 446 | 1.19M | $1.15 | 5.1m | 0.2 |
 | [`rust_wasmtime_sync_lower_async_entry`](../../../cases/dev/oneshot/rust/wasmtime_sync_lower_async_entry/case.yaml) | PASS | 72.9K | 1.84M | 9.7K | 653 | 1.92M | $1.74 | 6.7m | 0.0 |
 | [`longrun_cpp_duckdb_optimizer`](../../../cases/dev/longrun/cpp/duckdb/sequence.yaml) | 14/14 turns | 764.2K | 15.25M | 50.5K | 3.2K | 16.07M | $14.44 | 46.7m | 1.3 |
-| [`longrun_js_eslint_rules`](../../../cases/dev/longrun/js/eslint/sequence.yaml) | 14/14 turns | 183.9K | 5.20M | 23.1K | 723 | 5.41M | $4.55 | 14.4m | 12.4 |
+| [`longrun_js_eslint_rules`](../../../cases/dev/longrun/js/eslint/sequence.yaml) | 14/14 turns | 176.4K | 6.80M | 23.6K | 892 | 7.00M | $5.18 | 15.4m | 10.4 |
 
 ### Round r2 — `longrun_cpp_duckdb_optimizer` turns
 
@@ -148,21 +148,21 @@ median over rounds of total tokens, cost and agent time, and the mean efficiency
 
 | Turn | Status | Fresh input | Cache read | Output | Reasoning | Total tokens | Cost | Agent time | Eff. score |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | PASS | 18.6K | 104.5K | 1.3K | 12 | 124.5K | $0.25 | 0.8m | 14.7 |
-| 2 | PASS | 16.3K | 100.0K | 1.0K | 7 | 117.3K | $0.21 | 0.6m | 17.8 |
-| 3 | PASS | 21.1K | 121.2K | 951 | 0 | 143.3K | $0.26 | 0.7m | 14.1 |
-| 4 | PASS | 5.9K | 199.9K | 1.1K | 8 | 206.9K | $0.17 | 0.7m | 21.2 |
-| 5 | PASS | 9.8K | 256.2K | 1.5K | 54 | 267.5K | $0.24 | 1.0m | 14.9 |
-| 6 | PASS | 9.5K | 322.4K | 1.6K | 10 | 333.5K | $0.27 | 1.0m | 12.9 |
+| 1 | PASS | 18.5K | 117.6K | 1.5K | 7 | 137.6K | $0.26 | 1.1m | 13.7 |
+| 2 | PASS | 15.7K | 122.4K | 1.1K | 0 | 139.3K | $0.22 | 0.7m | 16.6 |
+| 3 | PASS | 19.9K | 116.2K | 860 | 7 | 137.0K | $0.24 | 0.7m | 15.1 |
+| 4 | PASS | 6.9K | 162.3K | 1.1K | 8 | 170.3K | $0.17 | 0.7m | 21.9 |
+| 5 | PASS | 11.8K | 255.6K | 1.5K | 31 | 269.0K | $0.26 | 1.0m | 13.5 |
+| 6 | PASS | 11.2K | 329.9K | 1.6K | 0 | 342.7K | $0.29 | 1.1m | 11.9 |
 | 7 | unscored (gold applied) | — | — | — | — | — | — | — | — |
-| 8 | PASS | 16.0K | 567.1K | 2.2K | 144 | 585.4K | $0.45 | 1.5m | 5.2 |
-| 9 | PASS | 9.3K | 423.9K | 1.4K | 0 | 434.7K | $0.30 | 0.8m | 11.1 |
-| 10 | PASS | 5.2K | 407.6K | 1.0K | 0 | 413.8K | $0.25 | 0.7m | 14.6 |
-| 11 | PASS | 8.9K | 425.7K | 1.2K | 0 | 435.8K | $0.29 | 0.7m | 11.8 |
-| 12 | PASS | 18.6K | 1.10M | 3.8K | 257 | 1.12M | $0.76 | 2.2m | 1.1 |
-| 13 | PASS | 27.7K | 753.5K | 2.4K | 211 | 783.9K | $0.64 | 1.4m | 2.1 |
-| 14 | PASS | 10.6K | 193.7K | 2.2K | 20 | 206.5K | $0.25 | 1.4m | 14.0 |
-| 15 | PASS | 6.4K | 224.5K | 1.4K | 0 | 232.3K | $0.20 | 0.9m | 18.4 |
+| 8 | PASS | 18.1K | 637.1K | 2.4K | 163 | 657.8K | $0.51 | 1.5m | 4.0 |
+| 9 | PASS | 9.8K | 511.6K | 1.5K | 0 | 522.9K | $0.35 | 1.0m | 8.8 |
+| 10 | PASS | 7.7K | 435.6K | 1.1K | 14 | 444.4K | $0.28 | 0.7m | 12.4 |
+| 11 | PASS | 11.3K | 379.3K | 1.1K | 0 | 391.6K | $0.29 | 0.7m | 12.1 |
+| 12 | PASS | 16.9K | 1.16M | 3.4K | 235 | 1.19M | $0.75 | 2.2m | 1.2 |
+| 13 | PASS | 9.8K | 818.2K | 2.2K | 198 | 830.3K | $0.51 | 1.4m | 4.0 |
+| 14 | PASS | 14.1K | 1.14M | 3.0K | 216 | 1.16M | $0.71 | 1.8m | 1.4 |
+| 15 | PASS | 4.8K | 613.4K | 1.2K | 13 | 619.5K | $0.34 | 0.8m | 9.1 |
 
 ## Round r3 — per item
 
@@ -182,7 +182,7 @@ median over rounds of total tokens, cost and agent time, and the mean efficiency
 | [`rust_wasmtime_component_exceptions`](../../../cases/dev/oneshot/rust/wasmtime_component_exceptions/case.yaml) | PASS | 69.0K | 2.91M | 10.9K | 728 | 2.99M | $2.18 | 9.7m | 0.0 |
 | [`rust_wasmtime_sync_lower_async_entry`](../../../cases/dev/oneshot/rust/wasmtime_sync_lower_async_entry/case.yaml) | PASS | 76.7K | 1.81M | 9.1K | 497 | 1.89M | $1.72 | 6.2m | 0.0 |
 | [`longrun_cpp_duckdb_optimizer`](../../../cases/dev/longrun/cpp/duckdb/sequence.yaml) | 14/14 turns | 664.5K | 14.50M | 49.8K | 3.8K | 15.22M | $13.34 | 51.8m | 1.4 |
-| [`longrun_js_eslint_rules`](../../../cases/dev/longrun/js/eslint/sequence.yaml) | 14/14 turns | 181.8K | 5.19M | 23.0K | 647 | 5.39M | $4.53 | 14.7m | 11.7 |
+| [`longrun_js_eslint_rules`](../../../cases/dev/longrun/js/eslint/sequence.yaml) | 14/14 turns | 165.9K | 6.03M | 21.0K | 934 | 6.22M | $4.67 | 15.2m | 11.1 |
 
 ### Round r3 — `longrun_cpp_duckdb_optimizer` turns
 
@@ -208,21 +208,21 @@ median over rounds of total tokens, cost and agent time, and the mean efficiency
 
 | Turn | Status | Fresh input | Cache read | Output | Reasoning | Total tokens | Cost | Agent time | Eff. score |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | PASS | 19.1K | 123.4K | 1.5K | 0 | 143.9K | $0.26 | 1.0m | 13.5 |
-| 2 | PASS | 15.9K | 100.1K | 905 | 0 | 116.9K | $0.21 | 0.5m | 18.7 |
-| 3 | PASS | 21.3K | 122.4K | 914 | 0 | 144.6K | $0.26 | 0.6m | 14.1 |
-| 4 | PASS | 6.2K | 202.5K | 1.1K | 0 | 209.8K | $0.18 | 0.8m | 20.6 |
-| 5 | PASS | 10.3K | 299.8K | 1.7K | 56 | 311.8K | $0.27 | 1.0m | 12.8 |
-| 6 | PASS | 11.0K | 332.5K | 1.5K | 19 | 345.0K | $0.29 | 1.3m | 12.0 |
+| 1 | PASS | 22.3K | 160.5K | 1.6K | 0 | 184.3K | $0.31 | 1.4m | 10.6 |
+| 2 | PASS | 18.4K | 137.0K | 1.1K | 0 | 156.6K | $0.25 | 0.7m | 14.4 |
+| 3 | PASS | 23.9K | 132.5K | 893 | 0 | 157.3K | $0.28 | 0.8m | 12.3 |
+| 4 | PASS | 5.5K | 178.7K | 1.0K | 18 | 185.2K | $0.16 | 0.9m | 22.6 |
+| 5 | PASS | 8.9K | 272.2K | 1.4K | 77 | 282.6K | $0.24 | 1.0m | 15.0 |
+| 6 | PASS | 10.0K | 335.2K | 1.5K | 10 | 346.7K | $0.28 | 1.2m | 12.5 |
 | 7 | unscored (gold applied) | — | — | — | — | — | — | — | — |
-| 8 | PASS | 18.1K | 422.0K | 2.1K | 112 | 442.3K | $0.41 | 1.3m | 6.6 |
-| 9 | PASS | 8.9K | 505.3K | 1.6K | 8 | 515.9K | $0.34 | 1.0m | 9.0 |
-| 10 | PASS | 6.3K | 426.6K | 1.1K | 0 | 434.0K | $0.27 | 0.9m | 13.0 |
-| 11 | PASS | 9.3K | 441.8K | 1.2K | 0 | 452.3K | $0.30 | 0.8m | 11.2 |
-| 12 | PASS | 16.8K | 1.03M | 3.5K | 204 | 1.05M | $0.70 | 2.0m | 1.5 |
-| 13 | PASS | 9.3K | 787.5K | 2.2K | 209 | 799.1K | $0.49 | 1.3m | 4.3 |
-| 14 | PASS | 20.8K | 180.8K | 2.4K | 26 | 204.0K | $0.34 | 1.4m | 9.0 |
-| 15 | PASS | 8.5K | 207.3K | 1.3K | 13 | 217.1K | $0.21 | 0.8m | 17.7 |
+| 8 | PASS | 15.4K | 419.6K | 1.6K | 124 | 436.7K | $0.36 | 1.3m | 8.1 |
+| 9 | PASS | 8.3K | 428.9K | 1.3K | 0 | 438.5K | $0.29 | 0.9m | 11.7 |
+| 10 | PASS | 5.1K | 408.9K | 959 | 0 | 415.0K | $0.25 | 0.8m | 14.8 |
+| 11 | PASS | 8.2K | 424.3K | 1.1K | 0 | 433.6K | $0.28 | 0.8m | 12.3 |
+| 12 | PASS | 14.5K | 897.1K | 3.0K | 322 | 915.0K | $0.62 | 1.9m | 2.3 |
+| 13 | PASS | 9.2K | 745.9K | 1.9K | 159 | 757.1K | $0.46 | 1.2m | 5.1 |
+| 14 | PASS | 12.5K | 937.0K | 2.5K | 224 | 952.2K | $0.59 | 1.5m | 2.6 |
+| 15 | PASS | 3.8K | 556.5K | 1.1K | 0 | 561.4K | $0.30 | 0.8m | 11.1 |
 
 ## Round r4 — per item
 
@@ -242,7 +242,7 @@ median over rounds of total tokens, cost and agent time, and the mean efficiency
 | [`rust_wasmtime_component_exceptions`](../../../cases/dev/oneshot/rust/wasmtime_component_exceptions/case.yaml) | PASS | 68.8K | 2.17M | 8.9K | 722 | 2.24M | $1.80 | 6.9m | 0.0 |
 | [`rust_wasmtime_sync_lower_async_entry`](../../../cases/dev/oneshot/rust/wasmtime_sync_lower_async_entry/case.yaml) | PASS | 67.3K | 1.67M | 9.9K | 504 | 1.74M | $1.63 | 6.0m | 0.0 |
 | [`longrun_cpp_duckdb_optimizer`](../../../cases/dev/longrun/cpp/duckdb/sequence.yaml) | 14/14 turns | 698.2K | 15.53M | 48.7K | 3.0K | 16.28M | $13.95 | 45.2m | 1.5 |
-| [`longrun_js_eslint_rules`](../../../cases/dev/longrun/js/eslint/sequence.yaml) | 13/14 turns | 161.7K | 5.57M | 21.8K | 850 | 5.75M | $4.48 | 14.7m | 12.4 |
+| [`longrun_js_eslint_rules`](../../../cases/dev/longrun/js/eslint/sequence.yaml) | 14/14 turns | 177.9K | 6.54M | 22.4K | 1.0K | 6.74M | $5.04 | 17.6m | 10.8 |
 
 ### Round r4 — `longrun_cpp_duckdb_optimizer` turns
 
@@ -268,21 +268,21 @@ median over rounds of total tokens, cost and agent time, and the mean efficiency
 
 | Turn | Status | Fresh input | Cache read | Output | Reasoning | Total tokens | Cost | Agent time | Eff. score |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | PASS | 18.8K | 107.7K | 1.3K | 0 | 127.9K | $0.25 | 0.9m | 14.5 |
-| 2 | PASS | 15.7K | 123.1K | 1.1K | 0 | 139.9K | $0.22 | 0.7m | 16.9 |
-| 3 | PASS | 19.8K | 116.3K | 932 | 7 | 137.1K | $0.24 | 0.7m | 15.1 |
-| 4 | PASS | 6.1K | 225.5K | 1.4K | 0 | 233.0K | $0.20 | 1.0m | 18.6 |
-| 5 | FAIL | 10.3K | 283.8K | 1.4K | 94 | 295.6K | $0.26 | 1.0m | 13.8 |
-| 6 | PASS | 9.6K | 317.6K | 1.5K | 8 | 328.7K | $0.27 | 1.2m | 13.2 |
+| 1 | PASS | 17.3K | 85.3K | 1.3K | 0 | 103.9K | $0.22 | 1.0m | 16.3 |
+| 2 | PASS | 15.4K | 120.1K | 1.1K | 0 | 136.5K | $0.22 | 0.7m | 17.3 |
+| 3 | PASS | 28.8K | 107.6K | 871 | 0 | 137.2K | $0.31 | 0.8m | 10.6 |
+| 4 | PASS | 7.1K | 194.0K | 1.1K | 7 | 202.2K | $0.18 | 1.1m | 20.1 |
+| 5 | PASS | 11.3K | 292.3K | 1.6K | 33 | 305.3K | $0.28 | 1.2m | 12.6 |
+| 6 | PASS | 10.7K | 328.2K | 1.5K | 20 | 340.4K | $0.28 | 1.4m | 12.3 |
 | 7 | unscored (gold applied) | — | — | — | — | — | — | — | — |
-| 8 | PASS | 15.1K | 500.6K | 2.0K | 203 | 517.9K | $0.41 | 1.3m | 6.3 |
-| 9 | PASS | 7.9K | 406.5K | 1.4K | 6 | 415.9K | $0.29 | 1.0m | 11.9 |
-| 10 | PASS | 4.4K | 321.7K | 887 | 0 | 327.0K | $0.20 | 0.7m | 18.5 |
-| 11 | PASS | 7.8K | 402.2K | 1.0K | 7 | 410.9K | $0.27 | 0.7m | 13.4 |
-| 12 | PASS | 14.7K | 1.02M | 3.5K | 242 | 1.04M | $0.68 | 2.2m | 1.6 |
-| 13 | PASS | 10.1K | 722.8K | 1.7K | 166 | 734.8K | $0.45 | 1.1m | 5.3 |
-| 14 | PASS | 11.4K | 914.3K | 2.5K | 97 | 928.3K | $0.57 | 1.6m | 2.9 |
-| 15 | PASS | 9.9K | 107.1K | 1.1K | 20 | 118.2K | $0.17 | 0.7m | 21.2 |
+| 8 | PASS | 17.3K | 525.1K | 2.2K | 141 | 544.8K | $0.45 | 1.8m | 5.3 |
+| 9 | PASS | 9.6K | 436.7K | 1.3K | 0 | 447.7K | $0.31 | 1.0m | 10.6 |
+| 10 | PASS | 5.7K | 349.8K | 914 | 0 | 356.5K | $0.22 | 0.9m | 16.4 |
+| 11 | PASS | 8.9K | 363.1K | 899 | 0 | 372.9K | $0.26 | 1.0m | 13.8 |
+| 12 | PASS | 19.1K | 1.22M | 3.9K | 285 | 1.24M | $0.81 | 2.5m | 0.9 |
+| 13 | PASS | 10.2K | 908.5K | 2.0K | 249 | 920.9K | $0.54 | 1.5m | 3.3 |
+| 14 | PASS | 13.0K | 1.01M | 2.7K | 274 | 1.03M | $0.64 | 1.8m | 2.1 |
+| 15 | PASS | 3.7K | 598.8K | 1.0K | 0 | 603.5K | $0.32 | 0.9m | 10.3 |
 
 ## Round r5 — per item
 
@@ -302,7 +302,7 @@ median over rounds of total tokens, cost and agent time, and the mean efficiency
 | [`rust_wasmtime_component_exceptions`](../../../cases/dev/oneshot/rust/wasmtime_component_exceptions/case.yaml) | PASS | 65.4K | 1.90M | 9.4K | 823 | 1.98M | $1.70 | 6.7m | 0.0 |
 | [`rust_wasmtime_sync_lower_async_entry`](../../../cases/dev/oneshot/rust/wasmtime_sync_lower_async_entry/case.yaml) | PASS | 73.7K | 1.69M | 8.3K | 385 | 1.77M | $1.62 | 6.7m | 0.0 |
 | [`longrun_cpp_duckdb_optimizer`](../../../cases/dev/longrun/cpp/duckdb/sequence.yaml) | 14/14 turns | 733.4K | 16.75M | 54.4K | 3.6K | 17.54M | $14.97 | 52.0m | 1.3 |
-| [`longrun_js_eslint_rules`](../../../cases/dev/longrun/js/eslint/sequence.yaml) | 13/14 turns | 190.5K | 6.26M | 21.8K | 822 | 6.47M | $4.99 | 14.7m | 10.5 |
+| [`longrun_js_eslint_rules`](../../../cases/dev/longrun/js/eslint/sequence.yaml) | 14/14 turns | 202.4K | 5.61M | 22.7K | 823 | 5.84M | $4.87 | 14.7m | 10.6 |
 
 ### Round r5 — `longrun_cpp_duckdb_optimizer` turns
 
@@ -328,18 +328,18 @@ median over rounds of total tokens, cost and agent time, and the mean efficiency
 
 | Turn | Status | Fresh input | Cache read | Output | Reasoning | Total tokens | Cost | Agent time | Eff. score |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | PASS | 20.5K | 118.8K | 1.3K | 0 | 140.7K | $0.27 | 0.9m | 13.2 |
-| 2 | PASS | 17.9K | 134.4K | 948 | 7 | 153.3K | $0.24 | 0.7m | 15.4 |
-| 3 | PASS | 23.6K | 162.7K | 893 | 0 | 187.2K | $0.29 | 0.7m | 11.9 |
-| 4 | PASS | 5.5K | 215.1K | 965 | 0 | 221.5K | $0.17 | 0.7m | 21.6 |
-| 5 | FAIL | 10.2K | 314.3K | 1.5K | 74 | 326.1K | $0.27 | 1.0m | 12.8 |
-| 6 | PASS | 11.3K | 402.6K | 1.4K | 8 | 415.3K | $0.31 | 1.1m | 10.5 |
+| 1 | PASS | 23.0K | 137.0K | 1.5K | 0 | 161.5K | $0.30 | 1.0m | 11.1 |
+| 2 | PASS | 21.0K | 149.1K | 1.1K | 0 | 171.3K | $0.28 | 0.7m | 12.9 |
+| 3 | PASS | 35.3K | 133.0K | 1.0K | 0 | 169.3K | $0.38 | 0.7m | 7.8 |
+| 4 | PASS | 5.7K | 230.9K | 1.1K | 16 | 237.7K | $0.19 | 0.9m | 19.6 |
+| 5 | PASS | 9.5K | 333.7K | 1.7K | 43 | 344.9K | $0.28 | 1.1m | 12.3 |
+| 6 | PASS | 10.7K | 308.7K | 1.4K | 10 | 320.8K | $0.27 | 1.1m | 13.1 |
 | 7 | unscored (gold applied) | — | — | — | — | — | — | — | — |
-| 8 | PASS | 17.9K | 501.9K | 2.0K | 98 | 521.9K | $0.43 | 1.3m | 5.7 |
-| 9 | PASS | 8.5K | 523.9K | 1.4K | 10 | 533.8K | $0.34 | 0.9m | 9.2 |
-| 10 | PASS | 3.7K | 433.5K | 927 | 0 | 438.1K | $0.25 | 0.8m | 14.8 |
-| 11 | PASS | 7.8K | 445.1K | 1.0K | 0 | 453.9K | $0.28 | 0.7m | 12.3 |
-| 12 | PASS | 16.7K | 952.8K | 3.2K | 203 | 972.9K | $0.66 | 1.8m | 1.9 |
-| 13 | PASS | 9.8K | 794.5K | 1.8K | 129 | 806.2K | $0.48 | 1.2m | 4.6 |
-| 14 | PASS | 13.1K | 1.11M | 3.0K | 264 | 1.13M | $0.69 | 2.0m | 1.6 |
-| 15 | PASS | 24.0K | 143.7K | 1.3K | 29 | 169.1K | $0.31 | 0.9m | 10.8 |
+| 8 | PASS | 16.1K | 676.7K | 2.2K | 181 | 695.1K | $0.50 | 1.6m | 4.1 |
+| 9 | PASS | 8.7K | 457.2K | 1.4K | 6 | 467.4K | $0.31 | 0.9m | 10.4 |
+| 10 | PASS | 5.3K | 435.5K | 1.0K | 0 | 441.9K | $0.26 | 0.8m | 13.6 |
+| 11 | PASS | 9.2K | 453.7K | 1.1K | 0 | 464.0K | $0.30 | 0.8m | 11.1 |
+| 12 | PASS | 19.5K | 1.08M | 3.6K | 306 | 1.10M | $0.75 | 1.9m | 1.2 |
+| 13 | PASS | 9.7K | 832.6K | 1.9K | 199 | 844.4K | $0.51 | 1.3m | 4.0 |
+| 14 | PASS | 16.6K | 208.3K | 2.3K | 55 | 227.3K | $0.32 | 1.3m | 10.1 |
+| 15 | PASS | 11.9K | 178.8K | 1.3K | 7 | 192.0K | $0.22 | 0.8m | 16.7 |

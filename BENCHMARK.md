@@ -177,11 +177,11 @@ _Most totals and all-attempt metrics are per-round means (min–max); pooled rat
 
 ### GPT-6.3 Astra
 
-Across five paired rounds (75 records per client), both clients passed 54/65 one-shots. Octomind passed 137/140 scored long-run turns and Freehand passed 140/140. All three misses concerned default-mode autofix assertions on ESLint turn 5 that were absent from the original smart-mode-only prompt; scores are retained as run ([protocol amendment](docs/gold/PROTOCOL.md#amendments)). Both passed 85/85 assisted turns, included in the scored totals.
+Across five paired rounds (75 records per client), both clients passed 54/65 one-shots and 140/140 scored long-run turns. The long-run totals include 85/85 assisted turns for each client. The ESLint sessions are from the 2026-12-27 rerun described at the end of this section.
 
-Timing ratios are withheld: there is no matching route-latency baseline for this image/model, and round 5 ran under a host swap waiver. Retained timing-derived figures are descriptive. The tool and judge audits found 0 forbidden traces out of 1,848 and 0 short or unauditable judgments out of 410.
+Timing ratios are withheld: there is no matching route-latency baseline for this image/model, and round 5 and the ESLint rerun ran under a host swap waiver. Retained timing-derived figures are descriptive. The tool and judge audits found 0 forbidden traces out of 1,989 and 0 short or unauditable judgments out of 410.
 
-**One-shot solve overview (descriptive only).** Each client’s count and Wilson interval cover its own five rounds. This overview excludes long-run turns and does not pool results or compare ratios across pairs.
+**One-shot solve overview (descriptive only).** Each client’s count and Wilson interval cover its own five rounds. The first table covers one-shots only; the second covers all 41 scored items of a round (13 one-shots and 28 session turns). Neither pools results or compares ratios across pairs.
 
 | Campaign pair | Client | One-shots passed | 95% Wilson CI |
 |---|---|---|---|
@@ -190,12 +190,28 @@ Timing ratios are withheld: there is no matching route-latency baseline for this
 | Pi / Codex | Pi | 56/65 (86.2%) | 75.7%–92.5% |
 | Pi / Codex | Codex | 53/65 (81.5%) | 70.4%–89.1% |
 
+Means per round:
+
+| Metric | Octomind | Freehand | Pi | Codex |
+|---|---|---|---|---|
+| Session turns passed | 28.0/28 | 28.0/28 | 28.0/28 | 28.0/28 |
+| New input tokens | 2.23M | 2.44M | 1.54M | 1.87M |
+| Cached input tokens | 61.41M | 61.91M | 119.06M | 108.64M |
+| Output tokens, reasoning included | 252K | 291K | 340K | 288K |
+| Total tokens | 63.90M | 64.64M | 120.94M | 110.80M |
+| Cost | $52.78 | $55.94 | $73.58 | $69.94 |
+| Agent hours | 3.6 | 2.8 | 4.3 | 3.1 |
+| Cost per solved item | $1.36 | $1.44 | $1.88 | $1.81 |
+| Tokens per solved item | 1.65M | 1.67M | 3.09M | 2.87M |
+
+Codex reports reasoning inside its output; for the other three it is added. Octomind’s token rows leave out its helper models (supervisor and compression, 3.07M tokens per round); its cost includes them. A solved item is a passed one-shot or a passed session turn.
+
 Frozen versions per column:
 
 | Column | Per-round record | Rounds | Runner image (reproducibility) | Client | Model | Run dates |
 |---|---|---|---|---|---|---|
-| octomind gpt-6.3-astra | [octomind-gpt-6.3-astra.md](docs/gold/results/octomind-gpt-6.3-astra.md) | 5 of 5 | `octobench-agent:astra63-0830-IRaqDm` | octomind 0.83.0 | gpt-6.3-astra | 2026-12-21 – 2026-12-23 |
-| freehand gpt-6.3-astra | [freehand-gpt-6.3-astra.md](docs/gold/results/freehand-gpt-6.3-astra.md) | 5 of 5 | `octobench-agent:astra63-0830-IRaqDm` | Freehand 0.1.5 | gpt-6.3-astra | 2026-12-21 – 2026-12-23 |
+| octomind gpt-6.3-astra | [octomind-gpt-6.3-astra.md](docs/gold/results/octomind-gpt-6.3-astra.md) | 5 of 5 | `octobench-agent:astra63-0830-IRaqDm`, `octobench-agent:astra63-0830-eslint-rerun` (ESLint) | octomind 0.83.0 | gpt-6.3-astra | 2026-12-21 – 2026-12-23; ESLint 2026-12-27 |
+| freehand gpt-6.3-astra | [freehand-gpt-6.3-astra.md](docs/gold/results/freehand-gpt-6.3-astra.md) | 5 of 5 | `octobench-agent:astra63-0830-IRaqDm`, `octobench-agent:astra63-0830-eslint-rerun` (ESLint) | Freehand 0.1.5 | gpt-6.3-astra | 2026-12-21 – 2026-12-23; ESLint 2026-12-27 |
 | pi gpt-6.3-astra | [pi-gpt-6.3-astra.md](docs/gold/results/pi-gpt-6.3-astra.md) | 5 of 5 | `octobench-agent:astra63-codex-pi-0cb33dad-go8wwq9a`, `octobench-agent:astra63-codex-pi-0cb33dad-rustpin-lm1ae1` | Pi 1.8.0 | gpt-6.3-astra | 2026-12-23 – 2026-12-27 |
 | codex gpt-6.3-astra | [codex-gpt-6.3-astra.md](docs/gold/results/codex-gpt-6.3-astra.md) | 5 of 5 | `octobench-agent:astra63-codex-pi-0cb33dad-go8wwq9a`, `octobench-agent:astra63-codex-pi-0cb33dad-rustpin-lm1ae1` | codex-cli 0.175.0 | gpt-6.3-astra | 2026-12-23 – 2026-12-27 |
 
@@ -204,44 +220,44 @@ Frozen versions per column:
 |---|---|---|
 | rounds | 5 | 5 |
 | solve — one-shot pass rate | 83.1% (95% CI 72.2%–90.3%) · 54/65 pooled | 83.1% (95% CI 72.2%–90.3%) · 54/65 pooled |
-| solve — long-run mean sequence pass rate | 97.9% (96.4%–100.0%) · 2.0 sequences mean (2–2) | 100.0% (100.0%–100.0%) · 2.0 sequences mean (2–2) |
-| solve — long-run turns passed/total | 97.9% (95% CI 93.9%–99.3%) · 137/140 pooled | 100.0% (95% CI 97.3%–100.0%) · 140/140 pooled |
+| solve — long-run mean sequence pass rate | 100.0% (100.0%–100.0%) · 2.0 sequences mean (2–2) | 100.0% (100.0%–100.0%) · 2.0 sequences mean (2–2) |
+| solve — long-run turns passed/total | 100.0% (95% CI 97.3%–100.0%) · 140/140 pooled | 100.0% (95% CI 97.3%–100.0%) · 140/140 pooled |
 | solve — assisted long-run turns passed/total | 85/85 pooled | 85/85 pooled |
 | not scored — long-run turns | 2.0 (2.0–2.0) | 2.0 (2.0–2.0) |
 | diagnostic only — judge mean (one-shots) | 80.7 (76.4–82.2) | 80.2 (76.5–85.5) |
-| diagnostic only — harness efficiency score (0–100) | 4.5 (4.1–4.8) | 9.9 (9.4–10.3) |
+| diagnostic only — harness efficiency score (0–100) | 4.1 (4.0–4.3) | 10.0 (9.7–10.4) |
 | efficiency-only headline — matched work cost/time index | Withheld | Withheld |
-| efficiency — all attempts — cost per solve | $1.37 ($1.34–$1.44) | $1.45 ($1.34–$1.52) |
+| efficiency — all attempts — cost per solve | $1.36 ($1.32–$1.40) | $1.44 ($1.34–$1.52) |
 | efficiency — all attempts — wall time per solve | 0.09h (0.09h–0.10h) | 0.07h (0.07h–0.08h) |
-| efficiency — all attempts — tokens per solve | 1.7M (1.6M–1.8M) | 1.7M (1.5M–1.8M) |
-| efficiency — all attempts — burn rate | $14.56/h ($13.90/h–$15.25/h) | $19.70/h ($19.17/h–$20.66/h) |
-| efficiency — all attempts — active share | 75.9% (70.6%–79.8%) | **UNKNOWN** |
+| efficiency — all attempts — tokens per solve | 1.6M (1.6M–1.7M) | 1.7M (1.5M–1.8M) |
+| efficiency — all attempts — burn rate | $14.58/h ($13.91/h–$15.34/h) | $19.69/h ($19.18/h–$20.70/h) |
+| efficiency — all attempts — active share | 75.8% (70.6%–79.7%) | **UNKNOWN** |
 | efficiency — all attempts — idle time | 0.9h (0.7h–1.1h) | **UNKNOWN** |
 | efficiency — all attempts — own-job wait | 0.00h (0.00h–0.00h) | **UNKNOWN** |
 | efficiency — all attempts — stuck wait | 0.00h (0.00h–0.00h) | **UNKNOWN** |
 | efficiency — all attempts — waste share | 0.3% (0.1%–0.4%) | **UNKNOWN** |
-| efficiency — all attempts — mean tail after final answer | 5.2s (4.0s–6.3s) | **UNKNOWN** |
+| efficiency — all attempts — mean tail after final answer | 5.5s (4.1s–7.7s) | **UNKNOWN** |
 | efficiency — all attempts — longest silent gap | 848.6s (778.0s–888.0s) · ≥5m: 1.2 (1.0–2.0) records | **UNKNOWN** |
-| efficiency — all attempts — cost | $52.47 ($51.07–$53.66) | $56.05 ($53.76–$58.72) |
+| efficiency — all attempts — cost | $52.78 ($51.40–$54.28) | $55.94 ($53.66–$58.71) |
 | efficiency — all attempts — fresh input tokens | 2.2M (2.2M–2.3M) | 2.4M (2.3M–2.6M) |
-| efficiency — all attempts — cache read tokens | 60.7M (58.5M–62.5M) | 62.0M (58.0M–65.0M) |
-| efficiency — all attempts — output tokens | 226K (222K–230K) | 253K (248K–260K) |
-| efficiency — all attempts — reasoning tokens (codex: subset of output) | 25K (22K–27K) | 39K (36K–41K) |
-| efficiency — all attempts — total tokens | 63.2M (60.9M–65.1M) | 64.8M (60.7M–67.9M) |
+| efficiency — all attempts — cache read tokens | 61.4M (59.4M–63.9M) | 61.9M (57.9M–65.0M) |
+| efficiency — all attempts — output tokens | 226K (223K–229K) | 252K (247K–260K) |
+| efficiency — all attempts — reasoning tokens (codex: subset of output) | 26K (22K–27K) | 39K (36K–41K) |
+| efficiency — all attempts — total tokens | 63.9M (61.8M–66.5M) | 64.6M (60.5M–67.9M) |
 | efficiency — all attempts — agent time | 3.6h (3.3h–3.9h) | 2.8h (2.8h–2.9h) |
-| efficiency — matched work items | 37.6 (37.0–39.0) | 37.6 (37.0–39.0) |
-| efficiency — matched work — cost | $40.03 ($37.35–$44.67) | $40.24 ($38.47–$42.83) |
-| efficiency — matched work — fresh input tokens | 1.8M (1.7M–2.0M) | 1.5M (1.4M–1.9M) |
-| efficiency — matched work — cache read tokens | 45.4M (41.4M–51.3M) | 49.7M (47.7M–51.2M) |
-| efficiency — matched work — output tokens | 174K (166K–190K) | 178K (167K–196K) |
-| efficiency — matched work — reasoning tokens (codex: subset of output) | 16K (14K–18K) | 25K (22K–27K) |
-| efficiency — matched work — total tokens | 47.3M (43.3M–53.4M) | 51.4M (49.7M–52.8M) |
-| efficiency — matched work — agent time | 2.9h (2.5h–3.3h) | 2.1h (2.0h–2.2h) |
-| efficiency — matched work — relative cost index | 1.09 (95% CI 1.05–1.14) | 0.82 (95% CI 0.78–0.86) |
+| efficiency — matched work items | 38.2 (38.0–39.0) | 38.2 (38.0–39.0) |
+| efficiency — matched work — cost | $40.49 ($37.91–$45.30) | $40.19 ($38.49–$42.72) |
+| efficiency — matched work — fresh input tokens | 1.8M (1.7M–1.9M) | 1.5M (1.4M–1.9M) |
+| efficiency — matched work — cache read tokens | 46.3M (42.6M–52.9M) | 49.6M (47.5M–50.9M) |
+| efficiency — matched work — output tokens | 175K (168K–191K) | 178K (168K–195K) |
+| efficiency — matched work — reasoning tokens (codex: subset of output) | 17K (14K–19K) | 25K (22K–27K) |
+| efficiency — matched work — total tokens | 48.2M (44.4M–55.0M) | 51.3M (49.6M–52.6M) |
+| efficiency — matched work — agent time | 2.9h (2.5h–3.4h) | 2.1h (2.0h–2.2h) |
+| efficiency — matched work — relative cost index | 1.11 (95% CI 1.07–1.15) | 0.80 (95% CI 0.76–0.84) |
 | efficiency — matched work — zero-cost items excluded from relative index | 0 (0–0) | 0 (0–0) |
 | efficiency — matched work — relative time index | Withheld | Withheld |
 | efficiency — matched work — zero-time items excluded from relative index | 0 (0–0) | 0 (0–0) |
-| efficiency — matched work — relative token index | 1.06 (95% CI 1.00–1.12) | 0.76 (95% CI 0.71–0.82) |
+| efficiency — matched work — relative token index | 1.09 (95% CI 1.03–1.15) | 0.73 (95% CI 0.67–0.78) |
 | efficiency — matched work — zero-token items excluded from relative index | 0 (0–0) | 0 (0–0) |
 
 _Most totals and all-attempt metrics are per-round means (min–max); pooled rates and confidence intervals are labeled. Long-run solve rate gives every sequence equal weight; turn counts are shown separately. Matched work contains only one-shot cases and long-run turns solved by every reported column in the same round. Agent time excludes setup, validation, and judging. Cost, wall time per solve, and burn rate include all attempts. Active share is the union of model, tool, and completed own-job intervals divided by wall time; idle time is the remainder. Own-job wait counts only delivered jobs; stuck-job wait reports launched jobs without a completion. Longest silent gap is the largest contiguous idle interval and includes the count of records at or above five minutes. Codex model intervals run from task start, turn context, or completed tool output through the response's token-usage record; tool intervals pair function/custom-tool calls with outputs by call ID. Waste counts repeat plus filler calls over all tool calls. Tail is provider exit minus the final assistant message. Relative indexes divide each matched item by its across-column median, then take the per-column geometric mean (1.00 is typical); their 95% confidence intervals use 10,000 fixed-seed bootstrap resamples of paired matched item-round observations. With one column, every relative index is 1.00 by definition and becomes meaningful only when another column is added. Zero-valued items are excluded because log(0) is undefined, with exclusion counts reported in the table. Solve-rate confidence intervals are pooled Wilson 95% intervals. The efficiency-only headline is the geometric mean of matched-work relative cost and wall-time indexes; lower is better, and wall time already carries all waiting. Assisted turns remain in the scored totals; the protocol excludes only unscored turns, which ‘count toward neither solve rate nor efficiency.’ Unscored long-run turns are listed separately and excluded from solve, judge, efficiency, and matched-work metrics. Total tokens are fresh input + cache read + output, plus reasoning only where a client reports it separately; Codex output already includes its reasoning tokens. Missing client evidence is UNKNOWN, never zero. Judge mean is diagnostic only and covers one-shots: long-run judge prompts before 2026-10-17 listed changed paths without the diff. The harness efficiency score is the mean over scored runs of compute_efficiency_score (0–100; exponential decay of agent time and cost against the scoring config references); it is diagnostic and absolute, not a comparison. GOLD never merges solve and efficiency._
@@ -249,7 +265,7 @@ _Most totals and all-attempt metrics are per-round means (min–max); pooled rat
 
 #### Pi / Codex paired campaign
 
-Octomind / Freehand ran ESLint turn 5 with “for this check”; Pi / Codex ran it with “in this rule.” Under the [GOLD protocol amendment](docs/gold/PROTOCOL.md#amendments), solve and matched-work results are reported only within each pair, with no pooled results or ratios across pairs.
+All four clients ran ESLint turn 5 with the same wording, “in this rule.” The two pairs ran at different times, so solve and matched-work results are reported only within each pair, with no pooled results or ratios across pairs.
 
 Across five rounds (75 records per client), Pi passed 56/65 one-shots and Codex passed 53/65; the confidence intervals overlap. Both passed 140/140 scored long-run turns, including 85/85 assisted turns. The final audits found 0 forbidden traces out of 1,984 and 0 short or unauditable judgments out of 410.
 
@@ -302,6 +318,8 @@ Timing ratios are withheld: there is no matching route-latency baseline, recover
 
 _Most totals and all-attempt metrics are per-round means (min–max); pooled rates and confidence intervals are labeled. Long-run solve rate gives every sequence equal weight; turn counts are shown separately. Matched work contains only one-shot cases and long-run turns solved by every reported column in the same round. Agent time excludes setup, validation, and judging. Cost, wall time per solve, and burn rate include all attempts. Active share is the union of model, tool, and completed own-job intervals divided by wall time; idle time is the remainder. Own-job wait counts only delivered jobs; stuck-job wait reports launched jobs without a completion. Longest silent gap is the largest contiguous idle interval and includes the count of records at or above five minutes. Codex model intervals run from task start, turn context, or completed tool output through the response's token-usage record; tool intervals pair function/custom-tool calls with outputs by call ID. Waste counts repeat plus filler calls over all tool calls. Tail is provider exit minus the final assistant message. Relative indexes divide each matched item by its across-column median, then take the per-column geometric mean (1.00 is typical); their 95% confidence intervals use 10,000 fixed-seed bootstrap resamples of paired matched item-round observations. With one column, every relative index is 1.00 by definition and becomes meaningful only when another column is added. Zero-valued items are excluded because log(0) is undefined, with exclusion counts reported in the table. Solve-rate confidence intervals are pooled Wilson 95% intervals. The efficiency-only headline is the geometric mean of matched-work relative cost and wall-time indexes; lower is better, and wall time already carries all waiting. Assisted turns remain in the scored totals; the protocol excludes only unscored turns, which ‘count toward neither solve rate nor efficiency.’ Unscored long-run turns are listed separately and excluded from solve, judge, efficiency, and matched-work metrics. Total tokens are fresh input + cache read + output, plus reasoning only where a client reports it separately; Codex output already includes its reasoning tokens. Missing client evidence is UNKNOWN, never zero. Judge mean is diagnostic only and covers one-shots: long-run judge prompts before 2026-10-17 listed changed paths without the diff. The harness efficiency score is the mean over scored runs of compute_efficiency_score (0–100; exponential decay of agent time and cost against the scoring config references); it is diagnostic and absolute, not a comparison. GOLD never merges solve and efficiency._
 <!-- GOLD-ASTRA63-PI-CODEX:END -->
+
+**ESLint rerun, 2026-12-27.** Octomind and Freehand first ran the ESLint session with an older wording of turn 5 (“for this check”), while Pi and Codex ran the corrected one (“in this rule”). The session was run again for Octomind and Freehand, five paired rounds, so all four clients answered the same request. The new results replace the earlier ones, which were 67/70 turns for Octomind and 70/70 for Freehand; the new ones are 70/70 for both. The old records are kept on the benchmark host in `results-superseded-gpt-6.3-astra-eslint-turn5-old-wording/`, and the old reports are in Git at `2b627ec`. Host swap counts were ignored during the rerun; the limits on free memory, direct memory reclaim and out-of-memory kills stayed on.
 
 ## Aborted full-bench attempts (internal)
 
