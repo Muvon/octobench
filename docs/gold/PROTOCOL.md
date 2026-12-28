@@ -99,7 +99,7 @@ as anchor candidates.
 
 ## Stage C — calibration (current model tier, not baseline)
 
-- Model `gpt-6.1-sol`, low reasoning (the bench mapping). Both Codex and
+- Model `gpt-6.3-astra`, medium reasoning (the bench mapping). Both Codex and
   Octomind supply calibration samples under the same image and settings as
   publication runs.
 - Calibration results are selection evidence only; they are never presented as
@@ -133,9 +133,9 @@ contribute calibration outcomes or efficiency.
 
 ## Frozen composition
 
-- 13 one-shots across JavaScript, C++, Python, and Rust.
-- 2 uncapped 15-turn sequences: DuckDB and ESLint, with one unscored turn in
-  each sequence.
+- 15 one-shots across JavaScript, C++, Python, and Rust.
+- 3 uncapped sequences: DuckDB (15 turns, one unscored), Streamdown (15 turns,
+  one unscored) and ESLint fixes (14 turns).
 
 ## Publication runs
 
@@ -263,3 +263,17 @@ Compare time ratios only within a paired run set; never combine different models
 - **2026-12-23 (Gate V scope):** Clarified that fail-to-pass proof and three
   repeats are for case preparation and admission, not publication runs of
   already admitted cases. Existing selections and evidence are unchanged.
+- **2026-12-27 (refresh):** The frozen composition is now 15 one-shots and three
+  uncapped sequences: DuckDB (15 turns, one unscored), Streamdown (15 turns, one
+  unscored) and ESLint fixes (14 turns). `react_hidden_hydration_hang`,
+  `cargo_locked_prerelease`, `nushell_finally_unwind`,
+  `wasmtime_sync_lower_async_entry` and the previous ESLint sequence were removed:
+  all 20 published `gpt-6.3-astra` runs of each passed, and each of the four
+  one-shots averaged below 2M tokens. The added one-shots are
+  `vue_vapor_group_slot_rows`, `svelte_state_eager_outgoing`,
+  `mypy_two_sided_inference`, `pydantic_json_model_fields`, `nushell_stream_in`
+  and `tokio_event_loop`. The calibration model is now `gpt-6.3-astra`. New items
+  were calibrated with Codex only; Octomind samples come from the first
+  publication round, and an item that turns out light and solved by both clients
+  is removed before publication. Results from the October suite are not combined
+  or compared with results from this one.
