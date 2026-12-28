@@ -37,8 +37,6 @@ class ClaudeProvider(Provider):
         resume_session_id: Optional[str] = None,
         reasoning_effort: Optional[str] = None,
     ) -> ProviderRunResult:
-        if reasoning_effort is not None:
-            raise ValueError("claude provider has no reasoning_effort wiring")
         # stream-json (+ --verbose, required with -p) emits the full event trace:
         # assistant messages with tool_use blocks, user tool_result blocks, and a
         # final `result` event with usage/cost. `json` would give only the final text.
@@ -57,6 +55,8 @@ class ClaudeProvider(Provider):
         cmd.extend(["--disallowed-tools", "WebSearch", "WebFetch"])
         if resume_session_id:
             cmd.extend(["--resume", resume_session_id])
+        if reasoning_effort:
+            cmd.extend(["--effort", reasoning_effort])
         if os.environ.get("OCTOBENCH_NATIVE_CODE_MODE") == "1":
             # Headless claude takes the Code Mode opt-in only from --settings;
             # the same variable in the process environment is ignored.

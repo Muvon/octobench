@@ -7,6 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from providers.claude import ClaudeProvider
 from providers.codex import CodexProvider
 from providers.octomind import OctomindProvider
 
@@ -56,9 +57,13 @@ class ProviderEffortTest(unittest.TestCase):
         cmd = _command(OctomindProvider(), "medium")
         self.assertEqual(cmd[-2:], ["-c", "model.reasoning_effort=medium"])
 
+    def test_claude_passes_effort_as_flag(self) -> None:
+        cmd = _command(ClaudeProvider(), "medium")
+        self.assertEqual(cmd[-2:], ["--effort", "medium"])
+
     def test_unset_effort_leaves_client_default(self) -> None:
-        for provider in (CodexProvider(), OctomindProvider()):
-            self.assertFalse(any("reasoning_effort" in arg for arg in _command(provider, None)))
+        for provider in (ClaudeProvider(), CodexProvider(), OctomindProvider()):
+            self.assertFalse(any("effort" in arg for arg in _command(provider, None)))
 
 
 if __name__ == "__main__":
