@@ -413,14 +413,24 @@ class Runs(unittest.TestCase):
     def test_export_never_drops_a_model_the_website_shows(self):
         folder = self.out / showcase_publish.WEB_DATA_DIR
         folder.mkdir(parents=True)
-        low, high = ({"model": "a", "effort": e, "typical": 5} for e in ("low", "high"))
+        judged = {"model": "a", "typical": 5, "runs": [{"status": "judged"}]}
+        low, high = ({**judged, "effort": e} for e in ("low", "high"))
         showcase_publish.write_web_case(self.out, {"id": "x", "results": [low]})
         showcase_publish.write_web_case(self.out, {"id": "x", "results": [low, high]})
         with self.assertRaises(showcase_publish.PublishError):
             showcase_publish.write_web_case(self.out, {"id": "x", "results": [high]})
-        unscored = {**low, "typical": None}
+        unscored = {**low, "typical": None, "runs": [{"status": "unscored"}]}
         with self.assertRaises(showcase_publish.PublishError):
             showcase_publish.write_web_case(self.out, {"id": "x", "results": [unscored, high]})
+
+    def test_a_new_run_can_replace_an_empty_one_before_it_is_scored(self):
+        folder = self.out / showcase_publish.WEB_DATA_DIR
+        folder.mkdir(parents=True)
+        empty = {"model": "a", "effort": "low", "typical": 0, "runs": [{"status": "empty"}]}
+        unscored = {**empty, "typical": None, "runs": [{"status": "unscored"}]}
+        showcase_publish.write_web_case(self.out, {"id": "x", "results": [empty]})
+        path = showcase_publish.write_web_case(self.out, {"id": "x", "results": [unscored]})
+        self.assertEqual(showcase.read_json(path)["results"], [unscored])
 
     def test_an_unscored_result_is_shown_without_a_score_when_allowed(self):
         case = self._run("doctor-symptoms", lambda w, turn: result(f"reply {turn}"))[0]

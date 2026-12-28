@@ -24,8 +24,36 @@ def _compact_text(value: Any, limit: int = 200) -> str:
     return text
 
 
+# (input + cache writes, cache reads, output, thinking, cost in USD)
+SessionUsage = tuple[int, int, int, int, float]
+NO_USAGE: SessionUsage = (0, 0, 0, 0, 0.0)
+
+
+def _session_usage(result: dict[str, Any]) -> SessionUsage:
+    """Everything the session has billed so far, from its `result` event.
+
+    `modelUsage` covers every model call. `usage` leaves out the calls that
+    compact the context, although `total_cost_usd` charges for them.
+    """
+    models = result["modelUsage"].values()
+    return (
+        sum(m["inputTokens"] + m["cacheCreationInputTokens"] for m in models),
+        sum(m["cacheReadInputTokens"] for m in models),
+        sum(m["outputTokens"] for m in models),
+        sum(m["thinkingTokens"] for m in models),
+        result["total_cost_usd"],
+    )
+
+
 class ClaudeProvider(Provider):
     name = "claude"
+
+    def __init__(self) -> None:
+        # session id -> usage already reported by that session. `modelUsage` and
+        # `total_cost_usd` continue across --resume, so a resumed turn is charged
+        # only for the difference. The long-run runner keeps one provider
+        # instance per sequence, which is what makes this work.
+        self._reported_usage: dict[str, SessionUsage] = {}
 
     def run_task(
         self,
@@ -86,10 +114,12 @@ class ClaudeProvider(Provider):
         input_tokens: Optional[int] = None
         cached_input_tokens: Optional[int] = None
         output_tokens: Optional[int] = None
+        reasoning_tokens: Optional[int] = None
         total_tokens: Optional[int] = None
         duration_ms: Optional[int] = None
         cost_usd: Optional[float] = None
         session_id: Optional[str] = resume_session_id
+        session_usage: Optional[SessionUsage] = None
 
         assistant_messages: list[str] = []
         tool_intents: list[str] = []
@@ -133,26 +163,18 @@ class ClaudeProvider(Provider):
             elif typ == "result":
                 result_text = str(obj.get("result", "")).strip()
                 duration_ms = obj.get("duration_ms")
-                cost_usd = obj.get("total_cost_usd")
                 session_id = obj.get("session_id") or session_id
-                usage = obj.get("usage")
-                if isinstance(usage, dict):
-                    try:
-                        # Canonical: input excludes cached (cache-read); cache_creation
-                        # is fresh input written to cache.
-                        fresh = int(usage.get("input_tokens") or 0)
-                        cache_create = int(usage.get("cache_creation_input_tokens") or 0)
-                        input_tokens = fresh + cache_create
-                        raw_cache_read = usage.get("cache_read_input_tokens")
-                        cached_input_tokens = (
-                            int(raw_cache_read) if raw_cache_read is not None else None
-                        )
-                        raw_output = usage.get("output_tokens")
-                        output_tokens = int(raw_output) if raw_output is not None else None
-                        if output_tokens is not None:
-                            total_tokens = input_tokens + (cached_input_tokens or 0) + output_tokens
-                    except Exception:
-                        pass
+                session_usage = _session_usage(obj)
+
+        if session_usage is not None:
+            reported = self._reported_usage.get(resume_session_id or "", NO_USAGE)
+            self._reported_usage[session_id or ""] = session_usage
+            input_tokens, cached_input_tokens, output_with_thinking, reasoning_tokens = (
+                now - before for now, before in zip(session_usage[:4], reported[:4])
+            )
+            output_tokens = output_with_thinking - reasoning_tokens
+            total_tokens = input_tokens + cached_input_tokens + output_with_thinking
+            cost_usd = session_usage[4] - reported[4]
 
         if not result_text and assistant_messages:
             result_text = assistant_messages[-1]
@@ -165,7 +187,7 @@ class ClaudeProvider(Provider):
             input_tokens=input_tokens,
             cached_input_tokens=cached_input_tokens,
             output_tokens=output_tokens,
-            reasoning_tokens=None,
+            reasoning_tokens=reasoning_tokens,
             total_tokens=total_tokens,
             provider_cost_usd=cost_usd,
             session_id=session_id,

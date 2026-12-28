@@ -53,6 +53,10 @@ Use canonical semantics across all providers:
 - `output_tokens` is response/output only.
 - `total_tokens = input_tokens + cached_input_tokens + output_tokens + reasoning_tokens` when reasoning is known.
 
+Count every model call the client makes, including the calls that compact its
+context and those of its subagents. Token counts and cost must cover the same
+calls. On a resumed session, report only what the current turn added.
+
 If a provider exposes only aggregate input:
 - subtract cached from input when cached is available.
 - never double-count cached tokens.

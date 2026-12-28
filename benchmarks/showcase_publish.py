@@ -293,7 +293,8 @@ def write_web_case(web: Path, data: Dict) -> Path:
         for result in case["results"]:
             name = str(Variant(result["model"], result["effort"]))
             names.add(name)
-            if result["typical"] is not None:
+            # An empty result has a typical of 0, but nobody scored it.
+            if any(run["status"] == "judged" for run in result["runs"]):
                 names.add(f"the score of {name}")
         return names
 

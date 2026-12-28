@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
 from providers.base import Provider, ProviderRunResult, append_process_timing
@@ -11,14 +12,42 @@ if TYPE_CHECKING:
     from runners.executor import Executor
 
 
+def _read_responses(sessions_dir: Path, session_id: str) -> dict[str, dict[str, int]]:
+    """Token usage of every model response in a session, by response id.
+
+    Codex writes one record per response to its rollout files. They include the
+    calls that compact the context, which `turn.completed.usage` leaves out, and
+    they exist even when the run is killed before that event. Subagents keep
+    rollouts of their own under the same session id.
+    """
+    responses: dict[str, dict[str, int]] = {}
+    for rollout in sessions_dir.rglob("*.jsonl"):
+        with rollout.open(encoding="utf-8") as lines:
+            for line in lines:
+                if '"token_usage_record"' not in line or session_id not in line:
+                    continue
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    # The last record of a killed process, cut short.
+                    continue
+                payload = record.get("payload")
+                if (
+                    record.get("type") == "token_usage_record"
+                    and payload["session_id"] == session_id
+                ):
+                    responses[payload["response_id"]] = payload["usage"]
+    return responses
+
+
 class CodexProvider(Provider):
     name = "codex"
 
     def __init__(self) -> None:
-        # thread id -> cumulative (input, cached, output) reported so far. The
-        # long-run runner keeps one provider instance per sequence, which is
-        # what makes the per-turn delta below possible.
-        self._thread_usage: dict[str, tuple[int, int, int]] = {}
+        # Responses already charged to an earlier turn. A resumed session appends
+        # to the same rollout, and the long-run runner keeps one provider
+        # instance per sequence, so a turn pays only for its own responses.
+        self._charged_responses: set[str] = set()
         self._turn_number = 0
 
     def run_task(
@@ -126,18 +155,10 @@ class CodexProvider(Provider):
         else:
             stdout = (proc.stdout or "").strip()
 
-        # Raw `turn.completed.usage` counters, as codex reports them: input
-        # INCLUDES cached, and every number is a RUNNING TOTAL for the thread —
-        # a resumed turn restates the whole thread's usage. Measured: three
-        # turns on one thread reported 28.1k / 42.7k / 57.3k input while each
-        # trailing turn was trivial. They are converted to per-turn deltas below;
-        # without that a 5-turn sequence would bill turn 1 five times.
-        raw_input_total: Optional[int] = None
-        raw_cached_total: Optional[int] = None
-        raw_output_total: Optional[int] = None
         input_tokens: Optional[int] = None
         cached_input_tokens: Optional[int] = None
         output_tokens: Optional[int] = None
+        reasoning_tokens: Optional[int] = None
         total_tokens: Optional[int] = None
         session_id: Optional[str] = resume_session_id
         assistant_messages: list[str] = []
@@ -196,11 +217,6 @@ class CodexProvider(Provider):
                 obj = json.loads(line)
             except Exception:
                 continue
-            usage = obj.get("usage")
-            if isinstance(usage, dict):
-                raw_input_total = usage.get("input_tokens", raw_input_total)
-                raw_cached_total = usage.get("cached_input_tokens", raw_cached_total)
-                raw_output_total = usage.get("output_tokens", raw_output_total)
             # Extract session ID for multi-turn resumption. Codex 0.146 names it
             # thread_id on the `thread.started` event; older builds used
             # session_id. Without this the id stays None and every long-run turn
@@ -226,30 +242,25 @@ class CodexProvider(Provider):
                     else:
                         tool_intents.append(summary)
 
-        # Cumulative -> per-turn. The baseline is what this thread had already
-        # reported before this invocation; a fresh thread starts at zero.
-        if raw_input_total is not None:
-            base_in, base_cached, base_out = self._thread_usage.get(
-                session_id or "", (0, 0, 0)
-            )
-            self._thread_usage[session_id or ""] = (
-                raw_input_total,
-                raw_cached_total or 0,
-                raw_output_total or 0,
-            )
-            delta_in = max(raw_input_total - base_in, 0)
-            cached_input_tokens = max((raw_cached_total or 0) - base_cached, 0)
-            output_tokens = max((raw_output_total or 0) - base_out, 0)
-            # Canonical semantics: input excludes cached.
-            input_tokens = max(delta_in - cached_input_tokens, 0)
-            total_tokens = input_tokens + cached_input_tokens + output_tokens
-
         # Keep evidence compact and bounded.
         assistant_messages = assistant_messages[-12:]
         tool_intents = tool_intents[-24:]
         tool_results = tool_results[-24:]
         if session_id is not None:
             executor.retain_codex_rollout(session_id, self._turn_number)
+            responses = _read_responses(executor.codex_sessions_host_path(), session_id)
+            new = [responses[r] for r in responses.keys() - self._charged_responses]
+            self._charged_responses.update(responses)
+            if new:
+                # Codex counts cached input inside `input_tokens` and reasoning
+                # inside `output_tokens`; the benchmark keeps all four apart.
+                cached_input_tokens = sum(u["cached_input_tokens"] for u in new)
+                input_tokens = sum(u["input_tokens"] for u in new) - cached_input_tokens
+                reasoning_tokens = sum(u["reasoning_output_tokens"] for u in new)
+                output_tokens = sum(u["output_tokens"] for u in new) - reasoning_tokens
+                total_tokens = (
+                    input_tokens + cached_input_tokens + output_tokens + reasoning_tokens
+                )
 
         return ProviderRunResult(
             stdout=stdout,
@@ -259,7 +270,7 @@ class CodexProvider(Provider):
             input_tokens=input_tokens,
             cached_input_tokens=cached_input_tokens,
             output_tokens=output_tokens,
-            reasoning_tokens=None,
+            reasoning_tokens=reasoning_tokens,
             total_tokens=total_tokens,
             session_id=session_id,
             provider_trace={
