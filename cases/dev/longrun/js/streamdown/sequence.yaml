@@ -8,7 +8,7 @@ meta:
   repo: https://github.com/vercel/streamdown
   target_branch: main
   base_sha: 49c4b53021145adc8214563d150f11e93944d420
-  verified: true # all turns fail-to-pass proven 3x 2026-12-27 (scripts/verify_longrun.sh, VERIFY_REPEAT=3)
+  verified: true # all turns fail-to-pass proven 3x 2026-12-29 (scripts/verify_longrun.sh, VERIFY_REPEAT=3)
   prs: [758, 812, 820, 826, 823, 829, 832, 831, 834, 824, 830, 749, 852, 851]
   continuity_theme: Correct output while Markdown is still streaming, across the component, its parser helper and its plugins
   provenance_note: >-
