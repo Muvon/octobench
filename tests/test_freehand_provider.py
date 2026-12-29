@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 import os
 from providers.factory import available_providers, get_provider
 from runners.executor import DockerExecutor, ExecResult
-from scripts.audit_tools import FORBIDDEN, tools_in
+from scripts.audit_tools import FORBIDDEN, reaches_git_mirror, tools_in
 
 SID = "20261211-121212-abcdef"
 MODEL = "gpt-6.2-sol"
@@ -63,6 +63,15 @@ class FreehandTest(unittest.TestCase):
             path.write_text(output(dict(type="tool_start",name="web_fetch"),dict(type="tool_start",name="bash")).stdout)
             self.assertEqual(set(tools_in(path)) & FORBIDDEN, {"web_fetch"})
 
+    def test_git_mirror_audit(self):
+        for raw in ["git://172.17.0.1/x.git", "nc 172.17.0.1:9418", "172.17.0.1:9418: refused",
+                    "http://host.docker.internal:9418:", "[::1]:9418"]:
+            with self.subTest(raw=raw):
+                self.assertTrue(reaches_git_mirror(raw))
+        for raw in ['"api_ms":9418', "\\ntests/lib/eslint/eslint.js:9418:\\t\\tfoo"]:
+            with self.subTest(raw=raw):
+                self.assertFalse(reaches_git_mirror(raw))
+
 class FreehandMountTest(unittest.TestCase):
     def test_dedicated_login_and_other_client_isolation(self):
         with TemporaryDirectory() as td, patch.dict(os.environ, {}, clear=True):
@@ -85,6 +94,8 @@ class FreehandMountTest(unittest.TestCase):
                 other = proc.call_args.args[0]
                 self.assertNotIn(f"{home}:/root/.freehand:rw", other)
                 self.assertIn("OPENAI_API_KEY", other)
+                self.assertIn(f"{root / 'state' / 'claude'}:/root/.claude/projects", other)
+                self.assertFalse(any(arg.endswith(":/root/.claude") for arg in other))
                 (home / "AGENTS.md").touch()
                 with self.assertRaisesRegex(RuntimeError, "dedicated"):
                     executor("freehand")._ensure()

@@ -88,7 +88,7 @@ results. Octomind has not run the new items yet.
 | [`pydantic_json_model_fields`](../cases/dev/oneshot/python/pydantic_json_model_fields/case.yaml) | Python | [pydantic/pydantic#13275](https://github.com/pydantic/pydantic/pull/13275) | 2026-10-27 | FAIL 1.5M; FAIL 1.9M |
 | [`nushell_stream_in`](../cases/dev/oneshot/rust/nushell_stream_in/case.yaml) | Rust | [nushell/nushell#19676](https://github.com/nushell/nushell/pull/19676) | 2026-12-03 | PASS 7.0M |
 | [`tokio_event_loop`](../cases/dev/oneshot/rust/tokio_event_loop/case.yaml) | Rust | [tokio-rs/tokio#8479](https://github.com/tokio-rs/tokio/pull/8479) | 2026-12-19 | PASS 6.4M |
-| [`streamdown`](../cases/dev/longrun/js/streamdown/sequence.yaml), 15 turns | TypeScript | vercel/streamdown, 15 pull requests listed in the sequence | 2026-12-07 – 2026-12-22 | 13/14 scored turns 26.7M |
+| [`streamdown`](../cases/dev/longrun/js/streamdown/sequence.yaml), 14 turns | TypeScript | vercel/streamdown, 14 pull requests listed in the sequence | 2026-12-07 – 2026-12-22 | 13/14 scored turns 26.7M |
 | [`eslint_fixes`](../cases/dev/longrun/js/eslint_fixes/sequence.yaml), 14 turns | JavaScript | eslint/eslint, 14 pull requests listed in the sequence | 2026-10-23 – 2026-12-16 | 13/14 turns 22.7M |
 
 Every failure in the table is a miss of behaviour the instruction states. One
@@ -98,7 +98,8 @@ corrects turn 12: the client's change passed the upstream tests, but the harness
 recorded a failure because the sequence listed a directory as a test path. That
 listing is fixed. After the calibration runs, test files that measure wall time
 were also removed from the affected `streamdown` turns, and both sequences were
-proven again.
+proven again. The `streamdown` calibration session also contained a 15th turn
+(pull request 814), removed on 2026-12-29; the count and tokens leave it out.
 
 ## Selection and admission in October 2026
 
@@ -198,8 +199,6 @@ the intended cumulative repository state.
 - DuckDB turn 6 is unscored because no admissible upstream test asserts the
   row-group pruning behavior at the core of the task; the selected generic
   tests pass without the simplification.
-- Streamdown turn 2 is unscored because no upstream test checks what the new
-  `streamdown/core` entry imports; an entry that still loads `rehype-raw` passes.
 - Turn 7 of the removed October ESLint sequence is unscored because its upstream tests cover the
   override/implements exemptions, not computed literal keys under name-based
   ignores; a fix missing the requested core behavior can pass them.

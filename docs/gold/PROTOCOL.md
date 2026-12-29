@@ -134,8 +134,8 @@ contribute calibration outcomes or efficiency.
 ## Frozen composition
 
 - 15 one-shots across JavaScript, C++, Python, and Rust.
-- 3 uncapped sequences: DuckDB (15 turns, one unscored), Streamdown (15 turns,
-  one unscored) and ESLint fixes (14 turns).
+- 3 uncapped sequences: DuckDB (15 turns, one unscored), Streamdown (14 turns)
+  and ESLint fixes (14 turns).
 
 ## Publication runs
 
@@ -277,3 +277,9 @@ Compare time ratios only within a paired run set; never combine different models
   publication round, and an item that turns out light and solved by both clients
   is removed before publication. Results from the October suite are not combined
   or compared with results from this one.
+- **2026-12-29 (Streamdown turn removed):** The unscored turn 2 (upstream pull
+  request 814) was taken out of the Streamdown sequence, which now has 14 turns,
+  all scored. Its source change moves most of `index.tsx` to a new file, so it
+  could not be applied over a client's own turn 1 and the sequence stopped there.
+  No later turn needs it. The other instructions and tests are unchanged. The
+  sequence had no published results.

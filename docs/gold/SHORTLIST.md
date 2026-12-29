@@ -27,7 +27,7 @@ sequences. Published results up to 2026-12-27 used the October suite
 ## Long sequences
 
 - `longrun/cpp/duckdb` — 15 turns; turn 6 is unscored.
-- `longrun/js/streamdown` — 15 turns; turn 2 is unscored.
+- `longrun/js/streamdown` — 14 turns.
 - `longrun/js/eslint_fixes` — 14 turns, all scored.
 
 ## Removed on 2026-12-27

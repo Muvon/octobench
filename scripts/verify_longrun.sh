@@ -12,6 +12,9 @@
 #   5. restore test files to HEAD, keep the source fix (cumulative)
 #
 # Usage: scripts/verify_longrun.sh <sequence_dir> [image]
+#   GOLD_PATCH_DIR=<dir>  use <dir>/turn_<N>.patch as turn N's gold source diff
+#                         where that file exists: the upstream change adapted to a
+#                         sequence that leaves out an upstream commit it builds on
 # Example: scripts/verify_longrun.sh cases/dev/longrun/rust/tokio
 set -uo pipefail
 
@@ -40,8 +43,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
+PATCH_MOUNT=()
+if [[ -n "${GOLD_PATCH_DIR:-}" ]]; then
+  PATCH_MOUNT=(-v "$(cd "${GOLD_PATCH_DIR}" && pwd):/gold-patches:ro")
+fi
+
 docker run -d --name "${NAME}" -w /workspace \
-  -v "${WS}:/workspace" -v "${SEQ_DIR}:/case:ro" \
+  -v "${WS}:/workspace" -v "${SEQ_DIR}:/case:ro" "${PATCH_MOUNT[@]}" \
   -e CASE_DIR=/case -e WORKDIR=/workspace \
   "${IMAGE}" sleep infinity >/dev/null
 
@@ -121,6 +129,8 @@ set -euo pipefail
 ex=(":(exclude,icase)*changelog*" ":(exclude)*.md")
 while IFS= read -r t; do [[ -n "\$t" ]] && ex+=(":(exclude)\$t"); done <<< '${TEST_PATHS}'
 git diff --binary '${GOLD_SHA}^1' '${GOLD_SHA}' -- . "\${ex[@]}" > /tmp/gold.patch
+adapted='/gold-patches/turn_$((i+1)).patch'
+if [[ -f "\$adapted" ]]; then cp "\$adapted" /tmp/gold.patch; echo "adapted gold: \$adapted"; fi
 if git apply --index /tmp/gold.patch 2>/dev/null \
    || git apply --3way --index /tmp/gold.patch; then
   git -c user.email=verify@octobench -c user.name=verify \

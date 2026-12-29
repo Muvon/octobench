@@ -1,5 +1,5 @@
 id: longrun_js_streamdown
-name: Streamdown streaming Markdown renderer (15-turn sequence)
+name: Streamdown streaming Markdown renderer (14-turn sequence)
 language: typescript
 system_prompt: |
   You are an autonomous software engineer working in an existing repository at the current directory.
@@ -9,13 +9,16 @@ meta:
   target_branch: main
   base_sha: 49c4b53021145adc8214563d150f11e93944d420
   verified: true # all turns fail-to-pass proven 3x 2026-12-27 (scripts/verify_longrun.sh, VERIFY_REPEAT=3)
-  prs: [758, 814, 812, 820, 826, 823, 829, 832, 831, 834, 824, 830, 749, 852, 851]
+  prs: [758, 812, 820, 826, 823, 829, 832, 831, 834, 824, 830, 749, 852, 851]
   continuity_theme: Correct output while Markdown is still streaming, across the component, its parser helper and its plugins
   provenance_note: >-
-    Fifteen chronological changes merged to main between 2026-12-07 and
+    Fourteen chronological changes merged to main between 2026-12-07 and
     2026-12-22, each by a human author and merged by a maintainer. Pull requests
     that state AI assistance in their description, comments or commits (633, 805,
-    836, 846, 853, 856) and changes whose tests measure time were left out.
+    836, 846, 853, 856) and changes whose tests measure time were left out. So
+    was 814: no upstream test checks what it is about, and it moves most of
+    `index.tsx` to a new file, so its source cannot be applied over the agent's
+    turn 1.
 turns:
   - name: Apply Streamdown prop changes when the Markdown stays the same
     difficulty: complex
@@ -56,56 +59,6 @@ turns:
       pnpm --filter remend --filter @streamdown/cjk build >/dev/null
       cd packages/streamdown
       npx vitest run __tests__/caret.test.tsx __tests__/portal.test.tsx __tests__/props-rerender.test.tsx __tests__/memo-comparators.test.tsx
-
-  - name: Add a streamdown/core entry without rehype-raw
-    difficulty: complex
-    task_type: feature
-    failure_modes: []
-    prompt_source: pr-derived
-    prompt_style: implementation-request
-    spec_level: behavioral
-    test_visibility: hidden
-    capability_tags: [typescript, module-boundaries, bundling, security-defaults]
-    unscored: true
-    unscored_reason: >-
-      No upstream test checks what the new entry imports, the behaviour the task is
-      about; an entry that still loads rehype-raw passes. Gold is applied to keep
-      the session continuous; the turn is not scored.
-    instruction: |
-      We never render raw HTML, but `rehype-raw` and with it `parse5` still end up
-      in our bundle, because the package imports them at the top level.
-
-      Add a second entry point, `streamdown/core`, with its source in
-      `packages/streamdown/core.tsx` next to `index.tsx`. It should offer the same
-      API as `streamdown`, but nothing it imports may pull in `rehype-raw`. Its
-      `defaultRehypePlugins` has no `raw` entry, and HTML in the Markdown is shown
-      as escaped text.
-
-      Somebody on core who does want HTML can bring their own copy: export
-      `registerRawHtmlPlugin(plugin)` from core. HTML stays escaped even if
-      `rehype-raw` is in `rehypePlugins`, until that plugin has been registered.
-
-      For `streamdown` nothing may change for users: raw HTML renders by default,
-      `allowedTags` keeps working with the default plugins, and its
-      `defaultRehypePlugins` is `raw` followed by the core defaults (the same plugin
-      objects). Each entry exports its own `Streamdown` with its own defaults. Keep
-      whatever you use internally to build the two components out of the public
-      exports, and add the new entry to the package exports and the build.
-    gold_sha: 9c2445dcbbdc610ec3c9e9548cb7948e9a910de7
-    pr_url: https://github.com/vercel/streamdown/pull/814
-    test_paths: [packages/streamdown/__tests__/core-entry.test.tsx, packages/streamdown/__tests__/index-entry.test.tsx]
-    test_command: |
-      set -euo pipefail
-      export CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-      harness_paths=(packages/streamdown/vitest.config.ts packages/streamdown/__tests__/setup.ts)
-      # Reset the Vitest configuration to the committed tree so agent edits cannot bypass the tests.
-      git checkout -q HEAD -- "${harness_paths[@]}"
-      # The component imports the built remend and cjk packages.
-      pnpm --filter remend --filter @streamdown/cjk build >/dev/null
-      cd packages/streamdown
-      # Not run: a timing-heavy random test, and old test files whose expectations earlier turns replace.
-      npx vitest run --exclude '**/stream-repair.test.ts' --exclude '**/caret.test.tsx' --exclude '**/portal.test.tsx' \
-        --exclude '**/preprocess-custom-tags.test.ts' --exclude '**/detect-direction.test.ts' --exclude '**/mermaid-component.test.tsx'
 
   - name: Let the CJK plugin turn off single-tilde strikethrough
     difficulty: medium

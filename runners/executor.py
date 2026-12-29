@@ -315,6 +315,22 @@ class Executor(ABC):
             return Path.home() / ".codex" / "sessions"
         return Path(codex_home).expanduser() / "sessions"
 
+    def claude_session_lines(self, session_id: str) -> List[str]:
+        """Every transcript line of one Claude Code session, helper calls included."""
+        return self._read_claude_session([], Path.home(), session_id)
+
+    @staticmethod
+    def _read_claude_session(prefix: List[str], home: Path, session_id: str) -> List[str]:
+        # `awk 1` ends every file with a newline, so a line cut short by the kill
+        # cannot swallow the first line of the next file.
+        found = subprocess.run(
+            [*prefix, "find", str(home / ".claude" / "projects"), "-type", "f",
+             "-path", f"*{session_id}*", "(", "-name", "*.jsonl", "-o",
+             "-name", "*.jsonl.record", ")", "-exec", "awk", "1", "{}", "+"],
+            capture_output=True, text=True, errors="replace", check=True,
+        )
+        return found.stdout.splitlines()
+
     def opencode_state_host_path(self) -> Path:
         return Path.home() / ".local" / "share" / "opencode"
 
@@ -669,15 +685,16 @@ class DockerExecutor(Executor):
         # container is removed at sequence end and takes the evidence with it —
         # compaction summaries, fold points, what the agent believed it had done.
         # Mounting it out costs nothing and makes a finished run investigable.
-        # Claude is deliberately absent because its state directory receives an
-        # auth file mount below. Codex mounts only `sessions`, so its auth file is
-        # still visible while rollout evidence survives container removal.
+        # Claude and Codex mount only their session folders, never the directory
+        # above, which receives an auth file mount below. Claude's transcripts are
+        # also the only usage record of a run killed at the time limit.
         state_root = self._ws.parent / "state"
         for sub, dest, env_var in (
             ("octomind", "/octobench-state/octomind", "OCTOMIND_DATA_DIR"),
             ("besydr", "/octobench-state/besydr", "BESYDR_DATA_DIR"),
             ("opencode", "/root/.local/share/opencode", None),
             ("codex", "/root/.codex/sessions", None),
+            ("claude", "/root/.claude/projects", None),
             ("pi", "/root/.pi/agent/sessions", None),
         ):
             host_dir = state_root / sub
@@ -963,6 +980,11 @@ class DockerExecutor(Executor):
 
     def codex_sessions_host_path(self) -> Path:
         return self._ws.parent / "state" / "codex"
+
+    def claude_session_lines(self, session_id: str) -> List[str]:
+        # Read inside the container: Claude's files are readable by its root only.
+        return self._read_claude_session(
+            ["docker", "exec", self.name], Path("/root"), session_id)
 
     def opencode_state_host_path(self) -> Path:
         return self._ws.parent / "state" / "opencode"
